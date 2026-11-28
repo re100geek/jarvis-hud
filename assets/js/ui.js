@@ -1,0 +1,50 @@
+const paths = {
+  weather: 'M7 18h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 18Z',
+  sun: 'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2M16 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+  rain: 'M7 14h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 14Zm2 3-2 4m6-4-2 4m6-4-2 4',
+  calendar: 'M4 6h16v14H4zM7 3v6m10-6v6M4 11h16m-12 4h3',
+  launch: 'M13 4h7v7m0-7-9 9m6 0v7H4V7h7',
+  settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',
+  core: 'M12 3 21 8v8l-9 5-9-5V8Zm0 5 4 7H8Z',
+  camera: 'M3 6h12v12H3zm12 4 6-4v12l-6-4',
+  tidy: 'M3 5h7v5H3zm11 0h7v5h-7zM3 14h7v5H3zm11 0h7v5h-7z',
+  mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Zm-3 6a6 6 0 0 0 12 0m-6 6v4m-4 0h8',
+  audio: 'M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4',
+  volume: 'M3 9h4l5-4v14l-5-4H3zm13-1a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
+  chevron: 'm6 9 6 6 6-6',
+  grip: 'M9 5h.01m5.99 0h.01M9 12h.01m5.99 0h.01M9 19h.01m5.99 0h.01',
+  previous: 'm15 6-6 6 6 6',
+  next: 'm9 6 6 6-6 6',
+  up: 'm6 15 6-6 6 6',
+  plus: 'M12 5v14M5 12h14',
+};
+
+export function icon(name) {
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name === 'grip' ? 3 : 1.5}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+}
+
+export function element(tag, name, value) {
+  const node = document.createElement(tag);
+  if (name) node.className = name;
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+export function button(label, image, className) {
+  const node = element('button', className);
+  node.type = 'button';
+  if (image) node.innerHTML = icon(image);
+  if (label) {
+    if (className === 'icon-button') node.setAttribute('aria-label', label);
+    else if (image) node.append(element('span', 'button-text', label));
+    else node.append(document.createTextNode(label));
+    node.title = label;
+  }
+  return node;
+}
+
+export function field(label, input) {
+  const node = element('label', 'field', label);
+  node.append(input);
+  return node;
+}

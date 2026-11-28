@@ -147,7 +147,30 @@ card, particle clouds, glitch text, autoplaying video background.
   mapped onto the core rings; gracefully static when mic is denied.
 - Optional synthesized UI blips via WebAudio, off by default with a mute toggle.
 
-### 4.5 Status / telemetry strip
+### 4.5 MacroDroid webhook (phone automation bridge)
+
+- New widget **모바일 자동화 (MacroDroid)**: the HUD can fire the user's own
+  MacroDroid webhook, so a tap or a spoken command can run an Android macro
+  (open an app, toggle a setting, send a notification).
+- Settings fields (stored in `localStorage` only):
+  - **Base URL** of the MacroDroid webhook trigger, e.g.
+    `https://trigger.macrodroid.com/<device-id>/`,
+  - optional **action name** appended to the base (`.../<device-id>/<action>`),
+  - optional extra query parameters as `key=value` lines.
+- **The user's own device id is never hardcoded.** The repo ships the field
+  empty with a placeholder (`<device-id>`) and a one-paragraph explanation of
+  where a user finds their own trigger URL in the MacroDroid app.
+- Actions: a row of quick-action buttons (labels editable locally, defaults
+  `앱 열어`, `집중 모드`, `모바일 자동화`) plus command-bar / voice intents
+  (`앱 열어`, `모바일 자동화`, `자동화 실행 …`).
+- Each trigger does a `fetch(url, { method: 'GET', mode: 'cors' })` (POST when
+  the action has a body), and every attempt writes one line to the HUD console:
+  timestamp, action name, HTTP status or error reason. No silent failures.
+- If no webhook is configured, the action opens the settings panel at the
+  MacroDroid field instead of failing.
+- The webhook URL never leaves the browser except as the request to that URL.
+
+### 4.6 Status / telemetry strip
 
 - Clock, connection state, camera state, provider state, FPS, battery (when the
   Battery API exists). Small, monospaced, tabular.
@@ -165,7 +188,7 @@ card, particle clouds, glitch text, autoplaying video background.
   provider's endpoint. A "연결 테스트" button performs a minimal request and
   reports success/failure with the HTTP status.
 - **One-click auto-connect via URL hash**: opening
-  `.../#provider=openai&key=sk-...&model=gpt-4o-mini&baseUrl=https://...`
+  `.../#provider=openai&key=YOUR_API_KEY&model=gpt-4o-mini&baseUrl=https://...`
   immediately parses the hash, saves to `localStorage`, calls
   `history.replaceState(null, '', location.pathname + location.search)` to strip
   it from the address bar, and shows a "연결 완료" toast naming the provider.
@@ -184,7 +207,7 @@ assets/css/base.css        tokens, reset, typography
 assets/css/hud.css         grid, panels, widgets, motion
 assets/js/app.js           bootstrap, layout, event bus
 assets/js/state.js         persistent state (localStorage schema + migration)
-assets/js/widgets/*.js     weather, schedule, launcher, core, telemetry
+assets/js/widgets/*.js     weather, schedule, launcher, core, telemetry, macrodroid
 assets/js/input/touch.js   drag, collapse, context sheet
 assets/js/input/gesture.js MediaPipe Hands pipeline
 assets/js/input/voice.js   Web Speech + command parser
@@ -209,9 +232,13 @@ README.md                  what it is, how to run, how to connect a provider via
 8. `#provider=...&key=...` connect strips the hash, persists, toasts, and the
    AI panel answers with the selected provider (verified with a mock/echo test;
    no real key in the repo).
-9. `grep -rniE "sk-|api[_-]?key *= *['\"][A-Za-z0-9]|Bearer [A-Za-z0-9]{8,}"` over
+9. `grep -rniE "s[k]-|api[_-]?key *= *['\"][A-Za-z0-9]|Beare[r] [A-Za-z0-9]{8,}"` over
    the tracked files returns nothing.
 10. No personal data (name, school, address, real events) in files or commits.
 11. Lighthouse: Performance ≥ 85 mobile, Accessibility ≥ 90, Best Practices ≥ 90.
 12. `README.md` explains the hash connect format in one copy-paste example with a
     placeholder key.
+13. MacroDroid: with no webhook saved, the action opens settings; with a saved
+    URL, the request fires and a console line records the status. No device id
+    in the repo (`grep -rn "trigger.macrodroid.com"` shows only the placeholder
+    and documentation).

@@ -1,0 +1,56 @@
+:root {
+  color-scheme: dark;
+  --bg: #0a1116;
+  --panel: #0f191f;
+  --inset: #0b151b;
+  --raised: #15242c;
+  --line: #324a55;
+  --hairline: #21343d;
+  --ink: #e4eff0;
+  --muted: #a3b8bf;
+  --cyan: #71e4ee;
+  --amber: #ffcb80;
+  --body: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --technical: "Bahnschrift", "Roboto Mono", ui-monospace, Menlo, monospace;
+  --xs: .75rem;
+  --sm: .875rem;
+  --md: 1.125rem;
+  --lg: 2rem;
+  --rail: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --dock: calc(108px + env(safe-area-inset-bottom));
+  font-family: var(--body);
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 0; font-size: var(--sm); line-height: 1.5; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+:is(button, input, select, .button-link) {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+  border-radius: 2px;
+}
+button, .button-link { padding: 0 12px; cursor: pointer; }
+button:hover, .button-link:hover { border-color: var(--cyan); }
+button:disabled { cursor: wait; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+input, select { width: 100%; min-width: 0; padding: 8px; font-size: 1rem; }
+input::placeholder { color: var(--muted); opacity: 1; }
+a { color: var(--cyan); }
+svg { display: block; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.technical, .eyebrow { font-family: var(--technical); }
+.eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: var(--xs); color: var(--muted); }
+.muted { color: var(--muted); }
+.alert { color: var(--amber); }
+.primary { background: var(--cyan); border-color: var(--cyan); color: #09171b; font-weight: 700; }
+.icon-button { display: inline-grid; place-items: center; width: 44px; min-width: 44px; padding: 0; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
