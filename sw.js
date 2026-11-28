@@ -1,4 +1,4 @@
-const cacheName = 'jarvis-hud-v1.1';
+const cacheName = 'jarvis-hud-v1.2';
 const shell = [
   './', './index.html', './manifest.webmanifest', './assets/icons/hud.svg',
   './assets/icons/hud-192.png', './assets/icons/hud-512.png',
@@ -17,7 +17,7 @@ const urls = new Set(shell.map(path => new URL(path, self.registration.scope).hr
 
 self.addEventListener('install', event => {
   const requests = shell.map(path => new Request(path, { cache: 'reload' }));
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(requests)));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(requests)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
