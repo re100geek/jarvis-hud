@@ -44,6 +44,7 @@ export function mountCore(card, audio, store, announce, onCycle, onSelect) {
   for (const [id, label, image] of [
     ['weather', '날씨', 'weather'], ['schedule', '일정', 'calendar'],
     ['launcher', '프로젝트', 'launch'], ['settings', '연결 설정', 'settings'],
+    ['automation', '모바일 자동화', 'automation'],
   ]) {
     const sector = button(label + ' 열기', image, 'icon-button');
     sector.classList.add('core-sector');

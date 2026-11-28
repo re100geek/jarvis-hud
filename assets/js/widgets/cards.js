@@ -5,6 +5,7 @@ const metadata = {
   schedule: ['일정', 'SCHEDULE', 'calendar'],
   launcher: ['프로젝트', 'LAUNCHER', 'launch'],
   settings: ['연결 설정', 'CONFIGURATION', 'settings'],
+  automation: ['모바일 자동화', 'MACRODROID', 'automation'],
   core: ['AI 코어', 'CORE', 'core'],
 };
 

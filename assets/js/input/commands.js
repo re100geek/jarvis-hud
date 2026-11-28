@@ -1,8 +1,9 @@
 import { askProvider, providerDetails } from '../ai/providers.js';
 import { contextSheet } from './touch.js';
 import { intentFor } from './voice.js';
+import { automationIntent } from '../automation/macrodroid.js';
 
-export function createCommands({ layout, store, core, announce, onReset }) {
+export function createCommands({ layout, store, core, announce, automate, onReset }) {
   let pending;
   let spoken;
   const synth = window.speechSynthesis;
@@ -32,6 +33,8 @@ export function createCommands({ layout, store, core, announce, onReset }) {
     if (!prompt) return;
     cancel();
     core.state('idle');
+    const automation = automationIntent(prompt);
+    if (automation) { await automate(automation, true); return; }
     const intent = intentFor(prompt);
     if (intent === 'weather' || intent === 'schedule') {
       layout.select(intent, true);

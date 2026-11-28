@@ -5,9 +5,13 @@ export function editor(title, fields, submit) {
   document.querySelector('#sheet-title').textContent = title;
   const form = element('form', 'fields');
   for (const [name, label, type, value, required] of fields) {
-    const input = element(Array.isArray(type) ? 'select' : 'input');
+    const input = element(Array.isArray(type) ? 'select' : type === 'textarea' ? 'textarea' : 'input');
     if (Array.isArray(type)) {
       type.forEach(([key, text]) => input.add(new Option(text, key)));
+    } else if (type === 'textarea') {
+      input.rows = 4;
+      input.maxLength = 4096;
+      input.spellcheck = false;
     } else {
       input.type = type;
       if (type === 'text' || type === 'url') input.maxLength = type === 'url' ? 2048 : 100;

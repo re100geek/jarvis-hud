@@ -6,6 +6,7 @@ const paths = {
   launch: 'M13 4h7v7m0-7-9 9m6 0v7H4V7h7',
   settings: 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',
   core: 'M12 3 21 8v8l-9 5-9-5V8Zm0 5 4 7H8Z',
+  automation: 'M8 3h8v18H8zm4 13h.01m1-9-3 4h4l-2 3',
   camera: 'M3 6h12v12H3zm12 4 6-4v12l-6-4',
   tidy: 'M3 5h7v5H3zm11 0h7v5h-7zM3 14h7v5H3zm11 0h7v5h-7z',
   mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Zm-3 6a6 6 0 0 0 12 0m-6 6v4m-4 0h8',

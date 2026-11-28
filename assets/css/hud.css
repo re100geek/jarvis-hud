@@ -197,3 +197,12 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
   .compact { grid-template-columns: minmax(0, 1fr); }
   .core-tools { grid-template-columns: 44px minmax(0, 1fr) 44px; }
 }
+.core-sector[data-sector=automation] { top: 2%; left: calc(50% - 22px); }
+.automation-settings { display: grid; gap: 8px; padding-block-start: 12px; border-top: 1px solid var(--line); }
+.automation-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.automation-launch { display: flex; align-items: center; gap: 8px; text-align: start; overflow-wrap: anywhere; }
+.automation-launch svg { flex: none; color: var(--cyan); }
+.automation-console { padding: 8px; border: 1px solid var(--hairline); background: var(--inset); }
+.automation-history { display: grid; gap: 4px; font-size: var(--xs); overflow-wrap: anywhere; }
+.automation-history:not(:empty) { margin-top: 4px; }
+.automation-history li + li { border-top: 1px solid var(--hairline); padding-top: 4px; }

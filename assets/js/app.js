@@ -1,4 +1,4 @@
-import { createStore } from './state.js';
+import { createStore, layoutOrder } from './state.js';
 import { button } from './ui.js';
 import { createCard } from './widgets/cards.js';
 import { createLayout, bindTouch } from './input/touch.js';
@@ -7,6 +7,8 @@ import { mountSchedule } from './widgets/schedule.js';
 import { mountLauncher } from './widgets/launcher.js';
 import { mountCore } from './widgets/core.js';
 import { mountSettings } from './widgets/settings.js';
+import { mountMacroDroidSettings } from './widgets/macrodroid-settings.js';
+import { mountMacroDroid } from './widgets/macrodroid.js';
 import { mountTelemetry } from './widgets/telemetry.js';
 import { createAudio } from './audio.js';
 import { mountVoice } from './input/voice.js';
@@ -34,7 +36,7 @@ function notify(text) {
 }
 
 connectFromHash(store, notify);
-const cards = Object.fromEntries(['weather', 'schedule', 'launcher', 'settings', 'core'].map(id => [id, createCard(id)]));
+const cards = Object.fromEntries([...layoutOrder, 'core'].map(id => [id, createCard(id)]));
 const layout = createLayout(store, cards, announce);
 const core = mountCore(cards.core, audio, store, announce, direction => layout.cycle(direction),
   id => layout.select(id, true));
@@ -46,6 +48,12 @@ const settings = mountSettings(cards.settings, store, config => {
   telemetry.provider(config);
 });
 telemetry.provider(store.value.provider);
+const webhook = mountMacroDroidSettings(cards.settings.body, store, () => automation.render());
+const automation = mountMacroDroid(cards.automation, store, {
+  configure() { layout.select('settings', true); webhook.focus(); },
+  reveal() { layout.select('automation', true); },
+  announce,
+});
 const weather = mountWeather(cards.weather, store, announce);
 mountSchedule(cards.schedule, store, announce);
 mountLauncher(cards.launcher, store, announce);
@@ -62,12 +70,14 @@ const camera = mountGesture({ button: cameraButton, layout, announce, telemetry 
 const input = document.querySelector('#command-input');
 const mic = button('음성 명령', 'mic', 'icon-button');
 document.querySelector('#mic-control').append(mic);
-const commands = createCommands({ layout, store, core, announce, onReset() {
+const commands = createCommands({ layout, store, core, announce, automate: automation.run, onReset() {
   if (!store.resetSettings()) { notify('초기화에 실패했습니다. 브라우저 저장 권한을 확인하세요.'); return; }
   voice.stop();
   camera.stop();
   layout.arrange();
   settings.apply();
+  webhook.refresh();
+  automation.reset();
   telemetry.provider(null);
   weather.clear();
   core.reset();
