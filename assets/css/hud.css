@@ -234,3 +234,13 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
   .command-deck form { grid-template-columns: 56px minmax(0, 1fr) auto; }
   #mic-control button { width: 56px; min-height: 56px; }
 }
+/* Short landscape screens have no room for three stacked rows: put the dock and
+   the chip bar side by side and drop the log line, which the toast mirrors. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .command-deck { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; }
+  .command-deck > .hud-log { display: none; }
+  .command-deck > #widget-dock { grid-column: 1; }
+  .command-deck > #command-chips { grid-column: 2; }
+  .command-deck > form { grid-column: 1 / -1; }
+  .command-chip { max-width: min(180px, 46vw); }
+}

@@ -208,6 +208,8 @@ card, particle clouds, glitch text, autoplaying video background.
   Saved v2 slot data (labels, triggers, POST bodies) migrates in place.
 - **Keyboard:** `100dvh` sizing, safe-area inset padding, and a `visualViewport`
   lift so an Android soft keyboard does not cover the input row.
+- **Short landscape:** the dock and the chip bar share one row and the log line
+  is hidden, keeping the deck near a third of the height.
 
 ## 5. AI provider settings + one-click `#` connect
 
