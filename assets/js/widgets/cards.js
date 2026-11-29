@@ -13,6 +13,7 @@ export function createCard(id) {
   const [title, code, image] = metadata[id];
   const card = element('section', 'card');
   card.dataset.widget = id;
+  card.tabIndex = -1;
   card.setAttribute('aria-labelledby', id + '-title');
   const head = element('header', 'card-head');
   head.dataset.dragHeader = '';

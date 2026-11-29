@@ -5,27 +5,10 @@ import { automationIntent } from '../automation/macrodroid.js';
 
 export function createCommands({ layout, store, core, announce, automate, onReset }) {
   let pending;
-  let spoken;
-  const synth = window.speechSynthesis;
-
   function cancel() {
     pending?.abort();
     pending = undefined;
-    if (spoken) synth.cancel();
-    spoken = undefined;
-  }
-
-  function speak(text) {
-    const Utterance = window.SpeechSynthesisUtterance;
-    if (!synth || !Utterance) return;
-    const utterance = new Utterance(text);
-    utterance.lang = 'ko-KR';
-    spoken = utterance;
-    utterance.onstart = () => { if (spoken === utterance) core.state('speaking'); };
-    utterance.onend = utterance.onerror = () => {
-      if (spoken === utterance) { spoken = undefined; core.state('idle'); }
-    };
-    synth.speak(utterance);
+    core.stopResponse();
   }
 
   async function execute(value, voice = false) {
@@ -33,9 +16,11 @@ export function createCommands({ layout, store, core, announce, automate, onRese
     if (!prompt) return;
     cancel();
     core.state('idle');
-    const automation = automationIntent(prompt, store.value.quickActions, store.value.automation);
-    if (automation) { await automate(automation, true); return; }
     const intent = intentFor(prompt);
+    if (intent === 'question') {
+      const automation = automationIntent(prompt, store.value.quickActions, store.value.automation);
+      if (automation) { await automate(automation, true); return; }
+    }
     if (intent === 'weather' || intent === 'schedule') {
       layout.select(intent, true);
       announce(intent === 'weather' ? '날씨 위젯을 열었습니다.' : '일정 위젯을 열었습니다.');
@@ -67,10 +52,10 @@ export function createCommands({ layout, store, core, announce, automate, onRese
     try {
       const { text } = await askProvider(config, prompt, { signal: controller.signal });
       if (pending !== controller) return;
-      core.answer(provider.name, text);
+      core.answer(provider.name, text, true);
       core.state('idle');
       announce('AI 응답 · ' + provider.name);
-      if (voice) speak(text);
+      if (voice) core.playResponse();
     } catch (error) {
       if (pending !== controller) return;
       core.state('error');

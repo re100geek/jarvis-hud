@@ -11,6 +11,7 @@ import { mountMacroDroidSettings } from './widgets/macrodroid-settings.js';
 import { mountMacroDroid } from './widgets/macrodroid.js';
 import { mountTelemetry } from './widgets/telemetry.js';
 import { createAudio } from './audio.js';
+import { mountDock } from './input/dock.js';
 import { mountVoice } from './input/voice.js';
 import { mountGesture } from './input/gesture.js';
 import { createCommands } from './input/commands.js';
@@ -21,6 +22,7 @@ const log = document.querySelector('#hud-log');
 const toast = document.querySelector('#toast');
 const audio = createAudio();
 let toastTimer;
+let dock;
 
 function announce(text) {
   log.textContent = text;
@@ -39,7 +41,7 @@ connectFromHash(store, notify);
 const cards = Object.fromEntries([...layoutOrder, 'core'].map(id => [id, createCard(id)]));
 const layout = createLayout(store, cards, announce);
 const core = mountCore(cards.core, audio, store, announce, direction => layout.cycle(direction),
-  id => layout.select(id, true));
+  id => layout.select(id, true), notify);
 const telemetry = mountTelemetry(core.fps);
 const settings = mountSettings(cards.settings, store, config => {
   commands.cancel();
@@ -52,7 +54,7 @@ const webhook = mountMacroDroidSettings(cards.settings.body, store, () => automa
 const automation = mountMacroDroid(cards.automation, store, {
   configure() { layout.select('settings', true); webhook.focus(); },
   reveal() { layout.select('automation', true); },
-  announce,
+  announce, notify, onChange: () => dock?.render(),
 });
 const weather = mountWeather(cards.weather, store, announce);
 mountSchedule(cards.schedule, store, announce);
@@ -81,18 +83,43 @@ const commands = createCommands({ layout, store, core, announce, automate: autom
   telemetry.provider(null);
   weather.clear();
   core.reset();
+  dock.render();
   notify('배치와 연결 설정을 초기화했습니다.');
 } });
 const voice = mountVoice(input, commands.execute, {
   button: mic, announce, setState: core.state, onListen: () => { commands.cancel(); audio.stop(); audio.blip(); },
 });
+function executeFromDeck(value, remember = false) {
+  voice.stop();
+  if (remember) {
+    store.rememberCommand(value);
+    dock.render();
+  }
+  audio.blip();
+  return commands.execute(value);
+}
+
+dock = mountDock({
+  store, execute: executeFromDeck,
+  select(id) {
+    layout.select(id, true);
+    cards[id].card.focus({ preventScroll: true });
+  },
+  automate(id) {
+    voice.stop();
+    commands.cancel();
+    core.state('idle');
+    audio.blip();
+    return automation.run({ id }, true);
+  },
+  isSending: automation.isSending,
+});
+layout.select('weather');
 document.querySelector('#command').addEventListener('submit', event => {
   event.preventDefault();
   const value = input.value;
+  executeFromDeck(value, true);
   input.value = '';
-  voice.stop();
-  audio.blip();
-  commands.execute(value);
 });
 window.addEventListener('hashchange', () => {
   if (!connectFromHash(store, notify)) return;

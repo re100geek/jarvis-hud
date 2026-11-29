@@ -25,13 +25,13 @@ export function createLayout(store, cards, announce) {
     Object.values(cards).forEach(({ card, id: key }) => card.classList.toggle('focused', key === id));
     if (open) {
       collapse(id, false);
-      cards[id].card.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      cards[id].card.firstElementChild.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       cards[id].card.animate([{ outlineColor: 'var(--cyan)' }, { outlineColor: 'transparent' }],
         { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240 });
     }
     document.querySelector('#focus-target').textContent = cards[id].title;
-    document.querySelectorAll('.core-sector').forEach(sector =>
-      sector.setAttribute('aria-current', String(sector.dataset.sector === id)));
+    document.querySelectorAll('.core-sector, [data-dock-widget]').forEach(control =>
+      control.setAttribute('aria-current', String((control.dataset.sector ?? control.dataset.dockWidget) === id)));
   }
 
   function cycle(direction, scroll = false, step = 1) {

@@ -1,4 +1,5 @@
 import { button, element } from '../ui.js';
+import { mountResponseTools } from './response-tools.js';
 import { svgNode } from './weather-chart.js';
 
 const labels = {
@@ -30,7 +31,7 @@ function geometry(stage) {
   svgNode('path', { d: 'M200 200V30a170 170 0 0 1 42 5z', class: 'radar' }, svg);
 }
 
-export function mountCore(card, audio, store, announce, onCycle, onSelect) {
+export function mountCore(card, audio, store, announce, onCycle, onSelect, notify) {
   const stage = element('div', 'core-stage');
   stage.dataset.state = 'idle';
   const canvas = element('canvas');
@@ -66,7 +67,8 @@ export function mountCore(card, audio, store, announce, onCycle, onSelect) {
   const responseTitle = element('h3', 'eyebrow', 'AI 응답');
   const responseText = element('p', '', '질문을 입력하면 이곳에 답변이 표시됩니다.');
   responseText.setAttribute('aria-live', 'polite');
-  response.append(responseTitle, responseText);
+  const responseTools = mountResponseTools(notify, value => setState(value ? 'speaking' : 'idle'));
+  response.append(responseTitle, responseText, responseTools.toolbar);
   card.body.append(stage, tools, response);
   const syncSound = () => {
     const enabled = store.value.sound;
@@ -101,18 +103,22 @@ export function mountCore(card, audio, store, announce, onCycle, onSelect) {
   window.addEventListener('pageshow', syncSpectrum);
   document.addEventListener('hud-spectrum-stop', syncSpectrum);
   const fps = mountSpectrum(stage, canvas, audio);
+  function setState(value) {
+    stage.dataset.state = value;
+    const [label, flag] = labels[value];
+    code.textContent = flag;
+    status.textContent = label;
+    card.summary.textContent = label;
+    card.dot.classList.toggle('ready', value !== 'idle' && value !== 'error');
+    card.dot.classList.toggle('warning', value === 'error');
+  }
   return {
-    fps,
-    state(value) {
-      stage.dataset.state = value;
-      const [label, flag] = labels[value];
-      code.textContent = flag;
-      status.textContent = label;
-      card.summary.textContent = label;
-      card.dot.classList.toggle('ready', value !== 'idle' && value !== 'error');
-      card.dot.classList.toggle('warning', value === 'error');
+    fps, state: setState, playResponse: responseTools.play, stopResponse: responseTools.stop,
+    answer(provider, value, ready = false) {
+      responseTitle.textContent = 'AI 응답' + (provider ? ' / ' + provider : '');
+      responseText.textContent = value;
+      responseTools.setResponse(ready ? value : '');
     },
-    answer(provider, value) { responseTitle.textContent = 'AI 응답' + (provider ? ' / ' + provider : ''); responseText.textContent = value; },
     reset() {
       audio.stop();
       syncSpectrum();

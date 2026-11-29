@@ -182,6 +182,33 @@ card, particle clouds, glitch text, autoplaying video background.
 - Clock, connection state, camera state, provider state, FPS, battery (when the
   Battery API exists). Small, monospaced, tabular.
 
+### 4.7 One-tap mobile deck (v1.4)
+
+- Everything a thumb reaches without scrolling: the fixed deck at the bottom of
+  the screen holds a widget dock, a command chip bar, the HUD log and the input
+  row, and never covers widget content (its measured height drives `--dock`).
+- **Widget dock:** `코어`, `날씨`, `일정`, `자동화`, `런처`, `설정`. One tap focuses
+  and opens that widget; the matching button carries `aria-current`.
+- **Command chips:** `날씨`, `일정`, `전체 정리`, every saved MacroDroid quick
+  action, then the last five typed commands (newest first, case- and
+  whitespace-insensitive duplicates removed). A chip runs on one tap without
+  using the input. Recent commands are stored in `localStorage`; entries longer
+  than 2,000 characters, URLs, and key-like strings are not kept. History clears
+  with a settings reset. The chip bar scrolls horizontally and every chip is
+  keyboard reachable with an `aria-label`.
+- **Voice:** the mic button is 56 px on phones and exposes `aria-pressed` while
+  listening. Interim recognition text is previewed in the command bar in a
+  distinct style and mirrored in the log; the final transcript runs the command.
+- **AI response tools:** copy (clipboard, with a failure message) and Korean TTS
+  play/stop. Both are disabled while there is no answer; playback also stops
+  when a new command starts.
+- **Quick actions:** add, edit and delete from the automation widget with a stable
+  id per action (no index slots), a confirmation before deleting, `전송 중…`
+  on the running button, and a toast plus `navigator.vibrate(15)` on the result.
+  Saved v2 slot data (labels, triggers, POST bodies) migrates in place.
+- **Keyboard:** `100dvh` sizing, safe-area inset padding, and a `visualViewport`
+  lift so an Android soft keyboard does not cover the input row.
+
 ## 5. AI provider settings + one-click `#` connect
 
 - Settings panel with provider select: **OpenRouter / OmniRoute (custom base URL
@@ -249,3 +276,10 @@ README.md                  what it is, how to run, how to connect a provider via
     URL, the request fires and a console line records the status. No device id
     in the repo (`grep -rn "trigger.macrodroid.com"` shows only the placeholder
     and documentation).
+14. v1.4 one-tap deck: a chip runs a built-in command and a MacroDroid action in
+    one tap; recent commands survive reload (max five, deduplicated); the dock
+    opens all six widgets with `aria-current` on the focused one; a quick action
+    can be added, called and deleted, with delete confirmed and v2 data migrated;
+    copy and TTS stay disabled without an answer; at 390×844 the deck stays under
+    a third of the screen and widget content is never covered; `sw.js` cache name
+    is `jarvis-hud-v1.4`; console errors 0.

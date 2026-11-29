@@ -17,6 +17,7 @@ const paths = {
   previous: 'm15 6-6 6 6 6',
   next: 'm9 6 6 6-6 6',
   up: 'm6 15 6-6 6 6',
+  close: 'M6 6l12 12M18 6 6 18',
   plus: 'M12 5v14M5 12h14',
 };
 

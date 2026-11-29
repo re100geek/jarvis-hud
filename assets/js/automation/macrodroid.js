@@ -6,7 +6,7 @@ const slots = [
   { id: 'general', label: '모바일 자동화' },
 ];
 
-export const defaultQuickActions = () => slots.map(({ label }) => ({ label, action: '', body: '' }));
+export const defaultQuickActions = () => slots.map(({ id, label }) => ({ id, label, action: '', body: '' }));
 
 function actionName(value) {
   return value !== '.' && value !== '..' && /^[\p{L}\p{M}\p{N}_. -]{1,100}$/u.test(value);
@@ -76,14 +76,14 @@ export function automationIntent(value, actions = [], macrodroidConfig = null) {
   if (!original) return null;
   const text = original.replace(/[.!?。？！]+$/, '').trim();
   if (!text) return null;
-  const slot = slots.find(item => compact(item.label) === compact(text));
-  if (slot) return { id: slot.id };
   const named = text.match(/^자동화\s*실행(?:\s+(.*))?$/);
   if (named) return { name: named[1]?.trim() ?? '' };
   const list = Array.isArray(actions) ? actions : [];
   const typed = fold(text);
-  const index = list.findIndex(item => [item?.label, item?.action].some(entry => entry && fold(entry) === typed));
-  if (index >= 0) return { index };
+  const match = list.find(item => [item.label, item.action].some(entry => entry && fold(entry) === typed));
+  if (match) return { id: match.id };
+  const slot = slots.find(item => compact(item.label) === compact(text));
+  if (slot) return { id: slot.id };
   const configured = String(macrodroidConfig?.action ?? '').trim();
   if (configured && fold(configured) === typed) return { name: configured };
   if (!macrodroidConfig?.baseUrl || text.length > 40 || /[?？]/.test(original)) return null;
@@ -101,21 +101,19 @@ export function automationIntent(value, actions = [], macrodroidConfig = null) {
 export function resolveAction(actions, intent, config) {
   const list = Array.isArray(actions) ? actions : [];
   const name = String(intent?.name ?? '').trim();
-  const pick = index => {
-    const slot = slots[index];
-    const action = list[index] ?? { label: slot.label, action: '', body: '' };
-    const fallback = slot.id === 'general' ? String(config?.action ?? '') : (action.label || slot.label);
+  const id = intent?.id;
+  const slot = slots.find(item => id ? id === item.id : fold(item.label) === fold(name));
+  const item = id ? list.find(action => action.id === id) :
+    list.find(action => fold(action.label) === fold(name)) ??
+    list.find(action => action.action && fold(action.action) === fold(name)) ??
+    list.find(action => action.id === slot?.id);
+  if (item || slot) {
+    const action = item ?? { id: slot.id, label: slot.label, action: '', body: '' };
+    const fallback = action.id === 'general' ? String(config?.action ?? '') : action.label;
     return { ...action, action: action.action || fallback };
-  };
-  if (Number.isInteger(intent?.index) && slots[intent.index]) return pick(intent.index);
-  let index = slots.findIndex(slot => intent?.id ? slot.id === intent.id : fold(slot.label) === fold(name));
-  if (index < 0 && name) index = list.findIndex(action => fold(action?.label) === fold(name));
-  if (index < 0 && name) index = list.findIndex(action => action?.action && fold(action.action) === fold(name));
-  if (index >= 0) return pick(index);
+  }
   return actionName(name) ? { label: name, action: name, body: '' } : null;
 }
-
-export const quickActionId = index => slots[index].id;
 
 export function buildWebhook(config, action) {
   const base = readBase(config.baseUrl);
