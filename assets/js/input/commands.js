@@ -33,7 +33,7 @@ export function createCommands({ layout, store, core, announce, automate, onRese
     if (!prompt) return;
     cancel();
     core.state('idle');
-    const automation = automationIntent(prompt);
+    const automation = automationIntent(prompt, store.value.quickActions, store.value.automation);
     if (automation) { await automate(automation, true); return; }
     const intent = intentFor(prompt);
     if (intent === 'weather' || intent === 'schedule') {

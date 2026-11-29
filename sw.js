@@ -1,4 +1,4 @@
-const cacheName = 'jarvis-hud-v1.2';
+const cacheName = 'jarvis-hud-v1.3';
 const shell = [
   './', './index.html', './manifest.webmanifest', './assets/icons/hud.svg',
   './assets/icons/hud-192.png', './assets/icons/hud-512.png',

@@ -64,23 +64,55 @@ export function parseQuickAction({ label, action, body } = {}) {
   return { config: { label: name, action: identifier, body: payload } };
 }
 
-export function automationIntent(value) {
-  const text = value.trim().replace(/[.!?。？！]+$/, '').trim();
-  const slot = slots.find(item => item.label.replace(/\s+/g, '') === text.replace(/\s+/g, ''));
+const reserved = new Set(['날씨', '일정', '전체정리', '초기화']);
+const fold = value => String(value ?? '').trim().toLowerCase();
+const compact = value => String(value ?? '').replace(/\s+/g, '');
+const openVerb = /^(.*?)\s*(열어줘|열어|켜줘|켜|실행해|실행)$/u;
+
+// A bare trigger name typed into the command bar (e.g. "open gpt") must stay
+// short and imperative, so long sentences and questions are left to the AI.
+export function automationIntent(value, actions = [], macrodroidConfig = null) {
+  const original = String(value ?? '').trim();
+  if (!original) return null;
+  const text = original.replace(/[.!?。？！]+$/, '').trim();
+  if (!text) return null;
+  const slot = slots.find(item => compact(item.label) === compact(text));
   if (slot) return { id: slot.id };
   const named = text.match(/^자동화\s*실행(?:\s+(.*))?$/);
-  return named ? { name: named[1]?.trim() ?? '' } : null;
+  if (named) return { name: named[1]?.trim() ?? '' };
+  const list = Array.isArray(actions) ? actions : [];
+  const typed = fold(text);
+  const index = list.findIndex(item => [item?.label, item?.action].some(entry => entry && fold(entry) === typed));
+  if (index >= 0) return { index };
+  const configured = String(macrodroidConfig?.action ?? '').trim();
+  if (configured && fold(configured) === typed) return { name: configured };
+  if (!macrodroidConfig?.baseUrl || text.length > 40 || /[?？]/.test(original)) return null;
+  const command = (target) => {
+    const name = target.trim();
+    if (!name || name.split(/\s+/).length > 3 || reserved.has(compact(name))) return null;
+    return { name };
+  };
+  const verb = text.match(openVerb);
+  if (verb && verb[1]) return command(verb[1]);
+  const open = text.match(/^open\s+(\S+(?:\s+\S+){0,2})$/iu);
+  return open ? (actionName(text) ? { name: text } : command(open[1])) : null;
 }
 
 export function resolveAction(actions, intent, config) {
-  const name = intent.name ?? '';
-  let index = slots.findIndex(slot => intent.id ? slot.id === intent.id : slot.label === name);
-  if (index < 0 && name) index = actions.findIndex(action => action.label === name);
-  if (index < 0 && name) index = actions.findIndex(action => action.action === name);
-  if (index < 0) return actionName(name) ? { label: name, action: name, body: '' } : null;
-  const slot = slots[index];
-  const action = actions[index];
-  return { ...action, action: action.action || (slot.id === 'general' ? config.action : slot.label) };
+  const list = Array.isArray(actions) ? actions : [];
+  const name = String(intent?.name ?? '').trim();
+  const pick = index => {
+    const slot = slots[index];
+    const action = list[index] ?? { label: slot.label, action: '', body: '' };
+    const fallback = slot.id === 'general' ? String(config?.action ?? '') : (action.label || slot.label);
+    return { ...action, action: action.action || fallback };
+  };
+  if (Number.isInteger(intent?.index) && slots[intent.index]) return pick(intent.index);
+  let index = slots.findIndex(slot => intent?.id ? slot.id === intent.id : fold(slot.label) === fold(name));
+  if (index < 0 && name) index = list.findIndex(action => fold(action?.label) === fold(name));
+  if (index < 0 && name) index = list.findIndex(action => action?.action && fold(action.action) === fold(name));
+  if (index >= 0) return pick(index);
+  return actionName(name) ? { label: name, action: name, body: '' } : null;
 }
 
 export const quickActionId = index => slots[index].id;

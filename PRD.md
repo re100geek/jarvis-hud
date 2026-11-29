@@ -163,6 +163,13 @@ card, particle clouds, glitch text, autoplaying video background.
 - Actions: a row of quick-action buttons (labels editable locally, defaults
   `앱 열어`, `집중 모드`, `모바일 자동화`) plus command-bar / voice intents
   (`앱 열어`, `모바일 자동화`, `자동화 실행 …`).
+- Once a Base URL is saved, a bare trigger name typed into the command bar runs
+  that trigger without an `자동화 실행` prefix: `open gpt`, `Open GPT`, a saved
+  quick-action label or trigger name (case-insensitive), the setting's action
+  name, and short imperative Korean forms such as `유튜브 열어`, `지피티 켜줘`,
+  `유튜브 실행해`. Built-in HUD commands (`날씨`, `일정`, `전체 정리`, `초기화`),
+  questions with `?`, and sentences longer than 40 characters still go to the
+  widget or the AI provider.
 - Each trigger does a `fetch(url, { method: 'GET', mode: 'cors' })` (POST when
   the action has a body), and every attempt writes one line to the HUD console:
   timestamp, action name, HTTP status or error reason. No silent failures.
