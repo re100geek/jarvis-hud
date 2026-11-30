@@ -12,7 +12,9 @@ export function mountOnboarding(container, store, { configureAI, configureMacro,
   progress.setAttribute('aria-live', 'polite');
   const fold = button('접기');
   fold.setAttribute('aria-controls', 'onboarding-steps');
-  header.append(title, progress, fold);
+  const hide = button('안내 닫기', 'close', 'icon-button onboarding-hide');
+  hide.onclick = () => { panel.hidden = true; };
+  header.append(title, progress, fold, hide);
   const steps = element('ol', 'onboarding-steps');
   steps.id = 'onboarding-steps';
   const badges = [];
@@ -65,6 +67,7 @@ export function mountOnboarding(container, store, { configureAI, configureMacro,
   function collapse(value) {
     steps.hidden = value;
     panel.dataset.collapsed = String(value);
+    hide.hidden = !value;
     fold.textContent = value ? '펼치기' : '접기';
     fold.setAttribute('aria-expanded', String(!value));
   }

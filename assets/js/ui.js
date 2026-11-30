@@ -49,7 +49,10 @@ export function button(label, image, className) {
   node.type = 'button';
   if (image) node.innerHTML = icon(image);
   if (label) {
-    if (className === 'icon-button') node.setAttribute('aria-label', label);
+    // Match the class, not the whole attribute: a caller may add its own class
+    // next to icon-button, and an icon-only button must never grow a text label.
+    const iconOnly = (className ?? '').split(/\s+/).includes('icon-button');
+    if (iconOnly) node.setAttribute('aria-label', label);
     else if (image) {
       node.classList.add('icon-text-button');
       node.append(element('span', 'button-text', label));
