@@ -110,4 +110,5 @@ export function mountSchedule(card, store, announce) {
   let renderedDate = localDate();
   setInterval(() => { if (localDate() !== renderedDate) { renderedDate = localDate(); render(); } }, 15000);
   render();
+  return { render };
 }

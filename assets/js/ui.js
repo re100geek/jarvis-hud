@@ -19,6 +19,18 @@ const paths = {
   up: 'm6 15 6-6 6 6',
   close: 'M6 6l12 12M18 6 6 18',
   plus: 'M12 5v14M5 12h14',
+  routine: 'M12 7v5l3.5 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
+  clock: 'M12 7v5l3.5 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z',
+  umbrella: 'M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Zm0 9v6a2 2 0 0 0 4 0',
+  layer: 'M8 4 4 6l2 5 2-1v10h8V10l2 1 2-5-4-2-4 3Z',
+  download: 'M12 4v11m0 0 4-4m-4 4-4-4M5 19h14',
+  upload: 'M12 20V9m0 0 4 4m-4-4-4 4M5 5h14',
+  install: 'M12 3v11m0 0 4-4m-4 4-4-4M4 16v4h16v-4',
+  update: 'M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5',
+  lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',
+  check: 'm5 13 4 4L19 7',
+  help: 'M12 17h.01M9.5 9.2a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
+  exam: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h4',
 };
 
 export function icon(name) {
@@ -38,7 +50,10 @@ export function button(label, image, className) {
   if (image) node.innerHTML = icon(image);
   if (label) {
     if (className === 'icon-button') node.setAttribute('aria-label', label);
-    else if (image) node.append(element('span', 'button-text', label));
+    else if (image) {
+      node.classList.add('icon-text-button');
+      node.append(element('span', 'button-text', label));
+    }
     else node.append(document.createTextNode(label));
     node.title = label;
   }

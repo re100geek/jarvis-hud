@@ -118,6 +118,8 @@ export function mountCore(card, audio, store, announce, onCycle, onSelect, notif
   return {
     fps, state: setState, playResponse: responseTools.play, stopResponse: responseTools.cancel,
     sampleTTS: responseTools.sample,
+    summarize: () => responseTools.summarize(), retry: () => responseTools.retry(),
+    copyResponse: () => responseTools.copyNow(),
     enableMic() { if (!audio.analyser && !spectrum.disabled) spectrum.click(); },
     answer(provider, value, ready = false, question = '') {
       responseTitle.textContent = 'AI 응답' + (provider ? ' / ' + provider : '');
@@ -152,7 +154,10 @@ function mountSpectrum(stage, canvas, audio) {
     if (!started) started = time;
     frames++;
     if (time - started >= 1000) {
-      measured = Math.round(1000 * frames / (time - started));
+      const value = Math.round(1000 * frames / (time - started));
+      // The first window usually overlaps module loading; keep it out of the
+      // readout so the strip never shows a startup dip as the frame rate.
+      if (value >= 5 || measured !== null) measured = value;
       frames = 0;
       started = time;
     }

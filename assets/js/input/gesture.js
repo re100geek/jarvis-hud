@@ -1,4 +1,5 @@
 import { handSignals } from './hand-signals.js';
+import { openPermissionGuide, permissionState } from './permissions.js';
 
 const skeleton = [
   [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8],
@@ -12,6 +13,12 @@ export function mountGesture({ button, layout, announce, telemetry, onState }) {
   const canvas = document.querySelector('#hand-view');
   const log = document.querySelector('#gesture-log');
   const reticle = document.querySelector('#reticle');
+  const meter = document.createElement('div');
+  meter.className = 'gesture-meter';
+  meter.hidden = true;
+  const meterFill = document.createElement('span');
+  meter.append(meterFill);
+  preview.append(meter);
   const context = canvas.getContext('2d');
   const capture = document.createElement('canvas');
   capture.width = 320;
@@ -69,6 +76,9 @@ export function mountGesture({ button, layout, announce, telemetry, onState }) {
     session?.frame?.remove();
     video.srcObject = null;
     preview.hidden = reticle.hidden = true;
+    delete preview.dataset.mode;
+    meter.hidden = true;
+    meterFill.style.width = '0%';
     reticle.classList.remove('acquiring', 'grabbed');
     signals.reset();
     button.setAttribute('aria-pressed', 'false');
@@ -79,14 +89,14 @@ export function mountGesture({ button, layout, announce, telemetry, onState }) {
     delete button.dataset.retry;
   }
 
-  function unavailable(message) {
+  function unavailable(message, options) {
     stop();
     telemetry.camera('DENIED', true);
     button.querySelector('.button-text').textContent = '다시 시도';
     button.setAttribute('aria-label', '카메라 다시 시도');
     button.title = '카메라 다시 시도';
     button.dataset.retry = '';
-    onState('warning', message);
+    onState('warning', message, options ?? { kind: 'camera' });
     announce(message);
   }
 
@@ -143,7 +153,15 @@ export function mountGesture({ button, layout, announce, telemetry, onState }) {
       reticle.hidden = !points;
       const now = performance.now();
       reticle.classList.toggle('acquiring', signals.update(points, now));
-      if (now - latestGesture > 1800) log.textContent = points ? '인식 중 · 손 추적' : '인식 중 · 손을 보여 주세요';
+      const info = signals.read();
+      preview.dataset.mode = info.mode;
+      meter.hidden = info.mode !== 'calibrating';
+      if (info.mode === 'calibrating') {
+        meterFill.style.width = info.progress + '%';
+        if (now - latestGesture > 1200) log.textContent = '손 크기 보정 중 ' + info.progress + '% · 손바닥을 보여 주세요';
+      } else if (now - latestGesture > 1800) {
+        log.textContent = points ? (signals.small ? '인식 중 · 손을 조금 더 가까이' : '인식 중 · 손 추적') : '인식 중 · 손을 보여 주세요';
+      }
       session.timer = setTimeout(() => nextFrame(session), 48);
     }
   });
@@ -186,9 +204,16 @@ export function mountGesture({ button, layout, announce, telemetry, onState }) {
       session.timeout = setTimeout(() => unavailable('MediaPipe 연결이 지연되었습니다. 카메라를 다시 켜세요.'), 18000);
       document.body.append(frame);
     } catch (error) {
-      if (camera === session) unavailable(error.name === 'NotAllowedError'
-        ? '카메라 권한이 거부되었습니다. 터치로 그대로 쓸 수 있습니다. 주소표시줄의 사이트 설정에서 권한을 바꾸세요.'
-        : '카메라를 시작할 수 없습니다. 기기 연결을 확인하고 다시 시도하세요.');
+      if (camera !== session) return;
+      if (error.name === 'NotAllowedError') {
+        const state = await permissionState('camera');
+        unavailable(state === 'denied'
+          ? '카메라 권한이 차단되어 있습니다. 사이트 설정에서 허용으로 바꾼 뒤 다시 시도하세요.'
+          : '카메라 권한이 거부되었습니다. 터치로 그대로 쓸 수 있습니다. 권한 창에서 허용을 선택하세요.',
+        { kind: 'camera', denied: state === 'denied' });
+      } else {
+        unavailable('카메라를 시작할 수 없습니다. 기기 연결을 확인하고 다시 시도하세요.', { kind: 'camera' });
+      }
     }
   }
 
@@ -198,5 +223,5 @@ export function mountGesture({ button, layout, announce, telemetry, onState }) {
     else start();
   });
   window.addEventListener('pagehide', stop);
-  return { stop, start };
+  return { stop, start, permissionHelp() { openPermissionGuide('camera', { retry: start }); } };
 }

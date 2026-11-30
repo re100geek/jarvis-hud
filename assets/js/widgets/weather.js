@@ -1,6 +1,7 @@
 import { button, element, icon } from '../ui.js';
 import { conditions, forecast, searchCity, timedRequest } from './weather-data.js';
 import { hourlyChart, metric, temperatureArc } from './weather-chart.js';
+import { adviceFor } from './weather-advice.js';
 
 function condition(code) { return conditions.get(code) ?? ['기상 정보 없음', 'weather']; }
 
@@ -60,6 +61,14 @@ export function mountWeather(card, store, announce, onChange) {
       metrics.append(cell);
     }
     readings.replaceChildren(above, metrics);
+    const advice = current ? adviceFor(data) : null;
+    if (advice) {
+      const line = element('p', 'weather-advice');
+      line.dataset.tone = advice.tone;
+      line.innerHTML = icon(advice.icon);
+      line.append(document.createTextNode(advice.text));
+      readings.append(line);
+    }
     if (current && data.hourly && data.daily) {
       const figure = element('figure', 'weather-figure');
       const caption = element('figcaption', 'eyebrow', '향후 12시간 · 기온 / 강수');

@@ -1,10 +1,10 @@
 import { button } from '../ui.js';
 
 const widgets = [
-  ['core', '코어'], ['weather', '날씨'], ['schedule', '일정'],
+  ['core', '코어'], ['weather', '날씨'], ['routine', '루틴'], ['schedule', '일정'],
   ['automation', '자동화'], ['launcher', '런처'], ['settings', '설정'],
 ];
-const shortcuts = ['날씨', '일정', '전체 정리'];
+const shortcuts = ['날씨', '일정', '시간표', '전체 정리'];
 
 export function mountDock({ store, select, execute, automate, isSending }) {
   const deck = document.querySelector('.command-deck');

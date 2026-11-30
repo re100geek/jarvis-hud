@@ -71,6 +71,8 @@ button[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
 @keyframes reveal { from { opacity: .65; transform: translateY(-3px); } }
 .stack, .fields, .search-results { display: grid; gap: 8px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions > button { flex: 0 0 auto; }
+.icon-text-button { display: inline-flex; align-items: center; gap: 8px; }
 .empty { border: 1px solid var(--hairline); padding: 8px; background: var(--inset); }
 .wide-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; justify-self: start; }
 .data-list { display: grid; gap: 8px; }
@@ -211,7 +213,7 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
 .automation-history li + li { border-top: 1px solid var(--hairline); padding-top: 4px; }
 .card-head { scroll-margin-block: 8px var(--dock); }
 .widget-dock {
-  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px;
 }
 .widget-dock button, .command-chip {
   border-radius: 24px; padding-inline: 8px; white-space: nowrap; font-size: var(--xs);
@@ -257,6 +259,7 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
 .setup-actions button, .response-tools button, #notice-bar button {
   min-width: 44px; min-height: 44px; padding-inline: 8px; font-size: var(--xs);
 }
+.setup-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .onboarding-steps { display: grid; gap: 8px; }
 .onboarding-step { padding: 8px; background: var(--inset); border: 1px solid var(--hairline); display: grid; gap: 6px; align-content: start; min-width: 0; }
 .setup-badge { color: var(--muted); font: var(--xs)/1.4 var(--technical); letter-spacing: .1em; padding: 0; border: 0; }
@@ -264,9 +267,12 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
 .setup-badge.ready { color: var(--cyan); }
 .setup-badge.ready::before { content: "● "; }
 .onboarding-footer { justify-content: flex-end; padding-top: 4px; border-top: 1px solid var(--hairline); }
+.onboarding[data-collapsed=true] { padding-block: 8px; gap: 6px; }
+.onboarding[data-collapsed=true] .onboarding-footer { display: none; }
+.onboarding[data-collapsed=true] .setup-heading h2 { font-size: var(--md); }
 .webhook-template { overflow-wrap: anywhere; color: var(--muted); font-size: var(--xs); }
-.diagnostics { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.diagnostic-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 6px; padding: 6px 0; align-items: start; border-top: 1px solid var(--hairline); }
+.diagnostics { width: 100%; min-width: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.diagnostic-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 6px; min-width: 0; padding: 6px 0; align-items: start; border-top: 1px solid var(--hairline); }
 .diagnostic-row .status-dot { margin-top: 8px; }
 .diagnostic-body { overflow-wrap: anywhere; }
 .diagnostic-state { font-size: var(--xs); }
@@ -293,7 +299,105 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
   .onboarding-footer { padding-top: 0; border-top: 0; }
   .core-response p:not(.response-meta):not(.response-error) { max-height: min(160px, 34dvh); }
 }
-.widget-dock { grid-template-columns: repeat(6, minmax(44px, 1fr)); }
+.widget-dock { grid-template-columns: repeat(7, minmax(44px, 1fr)); }
 @media (max-width: 639px) {
   .top-actions [data-retry] .button-text { position: static; width: auto; height: auto; clip-path: none; }
+}
+
+/* ── v1.6 ───────────────────────────────────────────────────────────────── */
+/* Routine: today's column is a hairline frame, the live period is the only
+   element that carries the cyan accent. */
+.routine-now {
+  display: grid; gap: 4px; padding: 8px 10px;
+  border: 1px solid var(--hairline); border-left: 2px solid var(--cyan);
+  background: var(--inset);
+}
+.routine-now:is([data-state=done], [data-state=free]) { border-left-color: var(--line); }
+.routine-stamp { font-size: var(--xs); }
+.routine-headline { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.routine-period { font: var(--xs)/1 var(--technical); letter-spacing: .04em; color: var(--cyan); }
+.routine-subject { font-size: var(--md); line-height: 1.25; overflow-wrap: anywhere; }
+.routine-detail { font-size: var(--xs); }
+.routine-meter { height: 2px; margin-top: 2px; background: var(--hairline); overflow: hidden; }
+.routine-meter span { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 240ms ease; }
+.routine-grid-host { overflow-x: auto; }
+.routine-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.routine-grid caption { text-align: start; }
+.routine-grid th, .routine-grid td {
+  border-top: 1px solid var(--hairline); padding: 5px 2px; text-align: center;
+  font-size: var(--xs); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.routine-grid thead th { border-top: 0; color: var(--muted); font: var(--xs)/1.4 var(--technical); letter-spacing: .1em; }
+.routine-grid thead th.is-today { color: var(--cyan); }
+.routine-corner { width: 38px; text-align: start; }
+.routine-time { width: 38px; text-align: start; font-family: var(--technical); color: var(--muted); }
+.routine-time span { display: block; font-size: 10px; letter-spacing: .02em; }
+.routine-grid td.is-today { background: #0d1d24; box-shadow: inset 1px 0 0 #2b4a55, inset -1px 0 0 #2b4a55; }
+.routine-grid td.is-empty { color: #4a6470; }
+.routine-grid tr.is-now td { color: var(--cyan); }
+.routine-grid tr.is-now th { color: var(--cyan); border-top-color: var(--cyan); }
+.routine-grid tr.is-now td.is-today { background: #10262e; }
+.routine-footnote { font-size: 10px; }
+.routine-exams { display: grid; gap: 4px; }
+.routine-exam-strip li { display: grid; grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "day manage" "title manage" "date manage"; align-items: center; column-gap: 4px; }
+.routine-exam-strip strong { grid-area: day; }
+.routine-exam-strip span { grid-area: title; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.routine-exam-strip small { grid-area: date; }
+.routine-exam-button { grid-area: manage; border-color: transparent; background: transparent; color: var(--muted); }
+.routine-exam-button:hover { border-color: var(--line); color: var(--ink); }
+
+/* Weather one-liner: the only recommendation the HUD makes. */
+.weather-advice {
+  display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 8px;
+  border: 1px solid var(--hairline); background: var(--inset); font-size: var(--xs); overflow-wrap: anywhere;
+}
+.weather-advice svg { flex: none; color: var(--cyan); }
+.weather-advice[data-tone=alert] { border-left: 2px solid var(--amber); }
+.weather-advice[data-tone=alert] svg { color: var(--amber); }
+
+/* Gesture calibration readout under the camera preview. */
+.gesture-meter { height: 2px; background: var(--hairline); }
+.gesture-meter span { display: block; height: 100%; width: 0; background: var(--amber); transition: width 120ms linear; }
+.camera-preview[data-mode=calibrating] p { color: var(--amber); }
+
+/* Permission and install sheets share one numbered list. */
+.permission-guide { gap: 12px; }
+.permission-steps { display: grid; gap: 6px; list-style: decimal; padding-inline-start: 20px; }
+.permission-steps li { color: var(--ink); }
+.permission-state { font-size: var(--xs); }
+
+/* New build bar: sits inside the deck so it can never cover a widget. */
+.update-bar {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+  padding: 4px 8px; margin-bottom: 4px; border-left: 2px solid var(--cyan); background: var(--raised);
+}
+.update-bar p { font-size: var(--xs); line-height: 1.35; }
+.update-bar button { min-height: 44px; font-size: var(--xs); white-space: nowrap; }
+
+/* Data, install state and the self check live at the bottom of the settings card. */
+.data-section, .selfcheck, .notify-bridge { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.data-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.data-facts > div { border-top: 1px solid var(--hairline); padding-top: 4px; }
+.data-facts dt { font-size: var(--xs); }
+.data-facts dd { overflow-wrap: anywhere; }
+.data-facts dd.ready { color: var(--cyan); }
+.selfcheck-list { display: grid; }
+.selfcheck-row { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid var(--hairline); }
+.selfcheck-row .status-dot { margin-top: 7px; }
+.selfcheck-body { overflow-wrap: anywhere; }
+.selfcheck-body strong { font-size: var(--sm); }
+.selfcheck-body p { font-size: var(--xs); }
+.notify-guide { padding: 8px; border: 1px solid var(--hairline); background: var(--inset); }
+.notify-bridge .field { font-size: var(--xs); }
+#sheet-actions { max-height: calc(100dvh - 140px); overflow-y: auto; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .update-bar { margin-bottom: 0; }
+  .routine-grid th, .routine-grid td { padding: 3px 2px; }
+}
+
+/* On tablet and desktop the seven dock pills sit at their own width instead of
+   stretching into a row of very wide buttons. */
+@media (min-width: 640px) and (min-height: 501px) {
+  .widget-dock { display: flex; flex-wrap: wrap; gap: 4px; }
+  .widget-dock button { flex: 0 0 auto; min-width: 72px; padding-inline: 12px; }
 }

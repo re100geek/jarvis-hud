@@ -128,6 +128,24 @@ export function mountResponseTools({ notify, speaking, store, display }) {
   sync();
   return { toolbar, metadata, errorLine, play, stop, cancel,
     sample() { stop(); play('자비스 음성 출력 테스트입니다.'); },
+    summarize() {
+      if (!original || !store.value.provider || work) return false;
+      request('summary');
+      return true;
+    },
+    retry() {
+      if (!original || !prompt || !store.value.provider || work) return false;
+      request('retry');
+      return true;
+    },
+    async copyNow() {
+      if (!original) return false;
+      try {
+        await navigator.clipboard.writeText(visible());
+        notify('응답을 복사했습니다.');
+        return true;
+      } catch { notify('복사할 수 없습니다. 응답 텍스트를 길게 눌러 복사하세요.'); return false; }
+    },
     setResponse(text, question = '') {
       cancel();
       original = text;

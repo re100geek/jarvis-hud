@@ -80,4 +80,5 @@ export function mountLauncher(card, store, announce) {
 
   add.addEventListener('click', () => edit());
   render();
+  return { render };
 }
