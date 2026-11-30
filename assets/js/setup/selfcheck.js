@@ -127,8 +127,16 @@ export function mountSelfCheck(container, { store }) {
       : { tone: 'none', label: '오프라인 캐시', detail: controlled ? '이전 캐시 사용 중 · 새로고침 후 확인' : '첫 방문 · 새로고침 후 준비' });
 
     // The core's counter only runs while the core is on screen, so a fresh
-    // sample is taken here rather than trusting a stale cached number.
-    const measured = document.hidden ? null : await measureFps();
+    // sample is taken here. Two windows are sampled and the better one is kept:
+    // a single busy second (a screenshot, a background sync) is not a frame-rate
+    // regression, and reporting it as one would train the user to ignore this row.
+    let measured = null;
+    if (!document.hidden) {
+      for (let i = 0; i < 2; i++) {
+        const value = await measureFps(600);
+        measured = Math.max(measured ?? value, value);
+      }
+    }
     rows.push(measured === null
       ? { tone: 'none', label: '프레임', detail: '화면이 가려져 측정하지 않았습니다.' }
       : measured >= 24

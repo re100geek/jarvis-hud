@@ -31,9 +31,9 @@ export function mountNotifyBridge(card, store, { configure, announce, notify, on
   const message = element('p', 'setting-message muted');
   message.setAttribute('role', 'status');
   const details = element('div', 'notify-guide');
+  details.id = 'notify-guide-steps';
   details.hidden = true;
   const steps = element('ol', 'permission-steps');
-  steps.id = 'notify-guide-steps';
   guideText.split('\n').forEach(line => steps.append(element('li', '', line)));
   details.append(steps);
   section.append(heading, field('알림 제목', title), field('알림 내용', text), actions, message, details);
