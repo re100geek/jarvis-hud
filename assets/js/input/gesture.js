@@ -6,7 +6,7 @@ const skeleton = [
   [13, 17], [17, 18], [18, 19], [19, 20], [17, 0],
 ];
 
-export function mountGesture({ button, layout, announce, telemetry }) {
+export function mountGesture({ button, layout, announce, telemetry, onState }) {
   const preview = document.querySelector('#camera-preview');
   const video = document.querySelector('#camera-video');
   const canvas = document.querySelector('#hand-view');
@@ -73,11 +73,20 @@ export function mountGesture({ button, layout, announce, telemetry }) {
     signals.reset();
     button.setAttribute('aria-pressed', 'false');
     telemetry.camera('OFF');
+    button.querySelector('.button-text').textContent = '카메라';
+    button.setAttribute('aria-label', '카메라');
+    button.title = '카메라';
+    delete button.dataset.retry;
   }
 
   function unavailable(message) {
     stop();
-    telemetry.camera('CHECK', true);
+    telemetry.camera('DENIED', true);
+    button.querySelector('.button-text').textContent = '다시 시도';
+    button.setAttribute('aria-label', '카메라 다시 시도');
+    button.title = '카메라 다시 시도';
+    button.dataset.retry = '';
+    onState('warning', message);
     announce(message);
   }
 
@@ -122,6 +131,7 @@ export function mountGesture({ button, layout, announce, telemetry }) {
       session.ready = true;
       log.textContent = '인식 중 · 손을 보여 주세요';
       telemetry.camera('ON');
+      onState('ready');
       announce('카메라 켜짐 · 손 인식 중');
       nextFrame(session);
     } else if (event.data?.type === 'hand-result' && session.ready) {
@@ -139,11 +149,16 @@ export function mountGesture({ button, layout, announce, telemetry }) {
   });
 
   async function start() {
+    if (camera) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.createImageBitmap || !captureContext) {
       unavailable('카메라 추적을 지원하지 않습니다. HTTPS에서 열거나 터치로 조작하세요.');
       return;
     }
     const session = {};
+    button.querySelector('.button-text').textContent = '카메라';
+    button.setAttribute('aria-label', '카메라');
+    button.title = '카메라';
+    delete button.dataset.retry;
     camera = session;
     button.setAttribute('aria-pressed', 'true');
     telemetry.camera('WAIT');
@@ -172,7 +187,7 @@ export function mountGesture({ button, layout, announce, telemetry }) {
       document.body.append(frame);
     } catch (error) {
       if (camera === session) unavailable(error.name === 'NotAllowedError'
-        ? '카메라 권한이 거부되었습니다. 브라우저 권한을 확인하고 다시 시도하세요.'
+        ? '카메라 권한이 거부되었습니다. 터치로 그대로 쓸 수 있습니다. 주소표시줄의 사이트 설정에서 권한을 바꾸세요.'
         : '카메라를 시작할 수 없습니다. 기기 연결을 확인하고 다시 시도하세요.');
     }
   }
@@ -183,5 +198,5 @@ export function mountGesture({ button, layout, announce, telemetry }) {
     else start();
   });
   window.addEventListener('pagehide', stop);
-  return { stop };
+  return { stop, start };
 }

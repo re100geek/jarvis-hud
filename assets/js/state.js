@@ -20,6 +20,7 @@ function defaults() {
   date.setDate(date.getDate() + 7);
   return {
     version, order: [...layoutOrder], collapsed: {}, provider: null, sound: false,
+    onboardingDismissed: false, onboardingUsed: false,
     automation: null, quickActions: defaultQuickActions(), commandHistory: [],
     city: { ...defaultCity }, weather: null, links: defaultLinks.map(link => ({ ...link })),
     events: [{ id: 'sample', title: 'Sample: project review', date: localDate(date), sample: true }],
@@ -45,6 +46,7 @@ function migrate(saved, fallback) {
     automation: saved.automation ? parseSettings(saved.automation).config ?? null : null,
     quickActions: migrateActions(saved, fallback.quickActions),
     commandHistory: cleanHistory(saved.commandHistory),
+    onboardingDismissed: saved.onboardingDismissed === true, onboardingUsed: saved.onboardingUsed === true,
     city: validCity ? city : fallback.city,
     weather: validCity && saved.weather?.current?.time && saved.weather?.hourly?.time && saved.weather?.daily?.time
       ? saved.weather : null,
@@ -103,12 +105,18 @@ export function createStore() {
       state = next;
       return true;
     },
+    canWrite() {
+      const probe = storageName + ':probe';
+      try { localStorage.setItem(probe, '1'); localStorage.removeItem(probe); return true; }
+      catch { return false; }
+    },
     rememberCommand(command) {
       const entry = cleanHistory([command]);
       if (entry.length) this.update({ commandHistory: cleanHistory([...entry, ...state.commandHistory]) });
     },
     resetSettings() {
       return this.update({ order: [...layoutOrder], collapsed: {}, provider: null, sound: false,
+        onboardingDismissed: false, onboardingUsed: false,
         automation: null, quickActions: defaultQuickActions(), commandHistory: [],
         city: { ...defaultCity }, weather: null }, { requireStorage: true });
     },

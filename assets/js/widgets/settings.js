@@ -112,5 +112,5 @@ export function mountSettings(card, store, changed) {
     message.textContent = '저장된 연결 설정을 삭제했습니다.';
   });
   apply();
-  return { apply };
+  return { apply, focus() { provider.focus({ preventScroll: true }); provider.scrollIntoView({ block: 'center' }); } };
 }

@@ -4,7 +4,7 @@ import { hourlyChart, metric, temperatureArc } from './weather-chart.js';
 
 function condition(code) { return conditions.get(code) ?? ['기상 정보 없음', 'weather']; }
 
-export function mountWeather(card, store, announce) {
+export function mountWeather(card, store, announce, onChange) {
   const readings = element('div', 'stack weather-readings');
   const stamp = element('p', 'weather-stamp muted technical');
   const cityForm = element('form', 'city-form');
@@ -79,6 +79,7 @@ export function mountWeather(card, store, announce) {
       readings.append(figure, days);
     }
     const time = data?.updatedAt ? new Date(data.updatedAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '—';
+    onChange({ updatedAt: data?.updatedAt, failed: state === '오프라인', loading: state === '갱신 중' });
     stamp.textContent = '마지막 갱신 ' + time + ' · ' + state;
     card.dot.classList.toggle('ready', state === '최신');
     card.dot.classList.toggle('warning', state === '오프라인');

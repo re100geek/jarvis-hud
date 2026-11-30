@@ -211,6 +211,39 @@ card, particle clouds, glitch text, autoplaying video background.
 - **Short landscape:** the dock and the chip bar share one row and the log line
   is hidden, keeping the deck near a third of the height.
 
+### 4.8 Connection onboarding, diagnostics, and fallback notices (v1.5)
+
+- **First-run panel** `1분 연결 안내` sits above the widget grid: it is a panel, not
+  a widget, so the six-item dock and the saved order do not change. It lists
+  three steps (① AI 연결 ② MacroDroid 웹훅 ③ 한 손 조작) with a status badge each
+  and a `n/3 연결됨` progress line, collapses by itself on short landscape
+  screens, and can be closed for the session or dismissed for good
+  (`onboardingDismissed`, cleared by a settings reset). It never blocks the HUD
+  behind it. Step ② offers one-tap MacroDroid presets (`open gpt`,
+  `유튜브 열어`, `집중 모드`; a label that already exists is disabled, not
+  duplicated) and a copy button for the `https://trigger.macrodroid.com/<device-id>/`
+  template. The device id stays a placeholder.
+- **연결 진단** at the top of the settings card: one row per connection — AI,
+  MacroDroid, weather, camera, microphone, speech recognition, TTS, local
+  storage — each with a status dot, one line of state, and a one-tap action.
+  `연결 테스트` sends one minimal provider request and prints the HTTP status or
+  the error reason in that row; `테스트 전송` fires one GET to the first saved
+  trigger (then the settings action name, then `ping`) and says to check the
+  trigger name when it answers 404. Rows use `aria-live` and every button keeps
+  working after a failure.
+- **Fallback notice bar** `#notice-bar` above the dock: one persistent message
+  with a primary action and a close button, separate from the toast. Camera
+  denial or MediaPipe failure offers `다시 시도`, the camera button becomes
+  `다시 시도`, and telemetry shows `CAM DENIED`; a microphone or speech failure
+  offers `입력창으로`; a webhook failure offers `설정 열기` and focuses the webhook
+  field; going offline offers `다시 시도`. While the bar is shown the one-line
+  HUD log hides so the same sentence is not printed twice.
+- **AI response tools:** `응답 복사` · `요약` · `재실행` · `응답 재생` (TTS) plus an
+  `원문` toggle after a summary, and a meta line with the character count and an
+  estimated reading time in seconds or minutes. Summary and retry send a second
+  request to the same provider and report a failure inside the card, keeping the
+  original answer.
+
 ## 5. AI provider settings + one-click `#` connect
 
 - Settings panel with provider select: **OpenRouter / OmniRoute (custom base URL
@@ -285,3 +318,13 @@ README.md                  what it is, how to run, how to connect a provider via
     copy and TTS stay disabled without an answer; at 390×844 the deck stays under
     a third of the screen and widget content is never covered; `sw.js` cache name
     is `jarvis-hud-v1.4`; console errors 0.
+15. v1.5 onboarding and diagnostics: the 1분 연결 안내 panel shows 0/3 on a fresh
+    profile, counts a saved provider and webhook, marks step ③ after the dock is
+    used, keeps `다시 보지 않기` across reloads, and returns after a reset; the
+    연결 진단 rows report AI, MacroDroid, weather, media permissions and storage
+    with working one-tap tests (HTTP status shown in the row); a denied camera or
+    unavailable speech shows the notice bar with `다시 시도` / `입력창으로`, and a
+    404 webhook test shows `설정 열기`; the response card offers copy, summary,
+    retry and TTS with the original restored by `원문`; every visible button is at
+    least 44×44 px at 390×844, 844×390 and 1280×800; `sw.js` cache name is
+    `jarvis-hud-v1.5`; console errors 0.

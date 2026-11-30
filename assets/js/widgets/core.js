@@ -31,7 +31,7 @@ function geometry(stage) {
   svgNode('path', { d: 'M200 200V30a170 170 0 0 1 42 5z', class: 'radar' }, svg);
 }
 
-export function mountCore(card, audio, store, announce, onCycle, onSelect, notify) {
+export function mountCore(card, audio, store, announce, onCycle, onSelect, notify, onMicrophone) {
   const stage = element('div', 'core-stage');
   stage.dataset.state = 'idle';
   const canvas = element('canvas');
@@ -67,8 +67,10 @@ export function mountCore(card, audio, store, announce, onCycle, onSelect, notif
   const responseTitle = element('h3', 'eyebrow', 'AI 응답');
   const responseText = element('p', '', '질문을 입력하면 이곳에 답변이 표시됩니다.');
   responseText.setAttribute('aria-live', 'polite');
-  const responseTools = mountResponseTools(notify, value => setState(value ? 'speaking' : 'idle'));
-  response.append(responseTitle, responseText, responseTools.toolbar);
+  const responseTools = mountResponseTools({ notify, store, speaking: value => setState(value ? 'speaking' : 'idle'),
+    display(value) { responseText.textContent = value; responseText.scrollTop = 0; },
+  });
+  response.append(responseTitle, responseTools.metadata, responseTools.toolbar, responseTools.errorLine, responseText);
   card.body.append(stage, tools, response);
   const syncSound = () => {
     const enabled = store.value.sound;
@@ -92,9 +94,10 @@ export function mountCore(card, audio, store, announce, onCycle, onSelect, notif
     if (audio.analyser) { audio.stop(); syncSpectrum(); announce('마이크 시각화 꺼짐'); return; }
     spectrum.disabled = true;
     try {
-      if (await audio.start()) announce('마이크 시각화 켜짐');
+      if (await audio.start()) { announce('마이크 시각화 켜짐'); onMicrophone('ready'); }
     } catch {
       announce('마이크를 사용할 수 없습니다. 권한 또는 기기 연결을 확인하세요.');
+      onMicrophone('warning');
     } finally {
       spectrum.disabled = false;
       syncSpectrum();
@@ -113,11 +116,13 @@ export function mountCore(card, audio, store, announce, onCycle, onSelect, notif
     card.dot.classList.toggle('warning', value === 'error');
   }
   return {
-    fps, state: setState, playResponse: responseTools.play, stopResponse: responseTools.stop,
-    answer(provider, value, ready = false) {
+    fps, state: setState, playResponse: responseTools.play, stopResponse: responseTools.cancel,
+    sampleTTS: responseTools.sample,
+    enableMic() { if (!audio.analyser && !spectrum.disabled) spectrum.click(); },
+    answer(provider, value, ready = false, question = '') {
       responseTitle.textContent = 'AI 응답' + (provider ? ' / ' + provider : '');
       responseText.textContent = value;
-      responseTools.setResponse(ready ? value : '');
+      responseTools.setResponse(ready ? value : '', question);
     },
     reset() {
       audio.stop();

@@ -1,3 +1,6 @@
+import { mountNotice } from './setup/notice.js';
+import { mountDiagnostics, micSupported } from './setup/diagnostics.js';
+import { mountOnboarding } from './setup/onboarding.js';
 import { createStore, layoutOrder } from './state.js';
 import { button } from './ui.js';
 import { createCard } from './widgets/cards.js';
@@ -23,6 +26,10 @@ const toast = document.querySelector('#toast');
 const audio = createAudio();
 let toastTimer;
 let dock;
+let diagnostics;
+let onboarding;
+let weatherState;
+const notice = mountNotice();
 
 function announce(text) {
   log.textContent = text;
@@ -37,26 +44,61 @@ function notify(text) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 6400);
 }
 
+function refreshConnections() {
+  diagnostics?.refresh();
+  onboarding?.refresh();
+}
+
+function configureAI() {
+  layout.select('settings', true);
+  settings.focus();
+}
+
+function configureMacro() {
+  layout.select('settings', true);
+  webhook.focus();
+}
+
+function focusInput() { document.querySelector('#command-input').focus(); }
+
+function webhookFailure(reason) {
+  const guidance = reason.includes('HTTP 404') ? ' · 기기에서 트리거 이름을 확인하세요.' : '';
+  notice.show('webhook', '웹훅 실패 · ' + reason + guidance, '설정 열기', configureMacro);
+}
+
+function voiceState(id, state) {
+  diagnostics?.media(id, state);
+  if (state === 'warning') {
+    notice.show(id, '음성을 쓸 수 없습니다. 입력창으로 계속하세요. 재시도 전 사이트의 마이크 권한을 확인하세요.',
+      '입력창으로', focusInput);
+  } else notice.clear(id);
+}
+
 connectFromHash(store, notify);
 const cards = Object.fromEntries([...layoutOrder, 'core'].map(id => [id, createCard(id)]));
 const layout = createLayout(store, cards, announce);
 const core = mountCore(cards.core, audio, store, announce, direction => layout.cycle(direction),
-  id => layout.select(id, true), notify);
+  id => layout.select(id, true), notify, state => voiceState('mic', state));
 const telemetry = mountTelemetry(core.fps);
 const settings = mountSettings(cards.settings, store, config => {
   commands.cancel();
   core.state('idle');
   core.answer('', '질문을 입력하면 이곳에 답변이 표시됩니다.');
   telemetry.provider(config);
+  refreshConnections();
 });
 telemetry.provider(store.value.provider);
 const webhook = mountMacroDroidSettings(cards.settings.body, store, () => automation.render());
 const automation = mountMacroDroid(cards.automation, store, {
-  configure() { layout.select('settings', true); webhook.focus(); },
+  configure: configureMacro,
   reveal() { layout.select('automation', true); },
-  announce, notify, onChange: () => dock?.render(),
+  announce, notify, onFailure: webhookFailure,
+  onChange() { dock?.render(); refreshConnections(); },
 });
-const weather = mountWeather(cards.weather, store, announce);
+const weather = mountWeather(cards.weather, store, announce, value => {
+  weatherState = value;
+  diagnostics?.weather(value);
+});
 mountSchedule(cards.schedule, store, announce);
 mountLauncher(cards.launcher, store, announce);
 layout.arrange();
@@ -67,7 +109,11 @@ const cameraButton = button('카메라', 'camera');
 const tidyButton = button('전체 정리', 'tidy');
 document.querySelector('#top-actions').append(cameraButton, tidyButton);
 tidyButton.addEventListener('click', () => { layout.tidy(); audio.blip(); });
-const camera = mountGesture({ button: cameraButton, layout, announce, telemetry });
+const camera = mountGesture({ button: cameraButton, layout, announce, telemetry, onState(state, reason) {
+  diagnostics?.media('camera', state, reason);
+  if (state === 'ready') { notice.clear('camera'); return; }
+  notice.show('camera', reason, '다시 시도', camera.start);
+} });
 
 const input = document.querySelector('#command-input');
 const mic = button('음성 명령', 'mic', 'icon-button');
@@ -84,10 +130,12 @@ const commands = createCommands({ layout, store, core, announce, automate: autom
   weather.clear();
   core.reset();
   dock.render();
+  onboarding.reset();
+  refreshConnections();
   notify('배치와 연결 설정을 초기화했습니다.');
 } });
 const voice = mountVoice(input, commands.execute, {
-  button: mic, announce, setState: core.state, onListen: () => { commands.cancel(); audio.stop(); audio.blip(); },
+  button: mic, announce, setState: core.state, onState: state => voiceState('speech', state), onListen: () => { commands.cancel(); audio.stop(); audio.blip(); },
 });
 function executeFromDeck(value, remember = false) {
   voice.stop();
@@ -102,6 +150,7 @@ function executeFromDeck(value, remember = false) {
 dock = mountDock({
   store, execute: executeFromDeck,
   select(id) {
+    onboarding?.markUsed();
     layout.select(id, true);
     cards[id].card.focus({ preventScroll: true });
   },
@@ -115,6 +164,30 @@ dock = mountDock({
   isSending: automation.isSending,
 });
 layout.select('weather');
+onboarding = mountOnboarding(document.querySelector('#hud'), store, {
+  configureAI, configureMacro, addPreset: automation.addPreset, notify,
+});
+diagnostics = mountDiagnostics(cards.settings.body, store, {
+  configureAI, configureMacro, openOnboarding: onboarding.open,
+  weather: weather.load, camera: camera.start, mic() {
+    if (!micSupported()) { focusInput(); return; }
+    layout.select('core', true);
+    core.enableMic();
+  },
+  speech: () => mic.click(), tts: core.sampleTTS, input: focusInput, webhookFailure,
+});
+diagnostics.weather(weatherState);
+function syncNetwork() {
+  if (navigator.onLine) { notice.clear('offline'); return; }
+  notice.show('offline', '오프라인 · 저장된 값으로 표시 중', '다시 시도', () => {
+    weather.load();
+    syncNetwork();
+  });
+}
+window.addEventListener('offline', syncNetwork);
+window.addEventListener('online', syncNetwork);
+syncNetwork();
+
 document.querySelector('#command').addEventListener('submit', event => {
   event.preventDefault();
   const value = input.value;
@@ -128,6 +201,7 @@ window.addEventListener('hashchange', () => {
   core.answer('', '질문을 입력하면 이곳에 답변이 표시됩니다.');
   settings.apply();
   telemetry.provider(store.value.provider);
+  refreshConnections();
 });
 
 if ('serviceWorker' in navigator) {

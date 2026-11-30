@@ -3,7 +3,7 @@ import { button, element } from '../ui.js';
 import { editor } from './editors.js';
 import { contextSheet } from '../input/touch.js';
 
-export function mountMacroDroid(card, store, { configure, reveal, announce, notify, onChange }) {
+export function mountMacroDroid(card, store, { configure, reveal, announce, notify, onChange, onFailure }) {
   const rows = element('ul', 'data-list');
   const emptyRows = element('p', 'muted', '빠른 실행이 없습니다. + 버튼으로 추가하세요.');
   const consolePanel = element('section', 'automation-console');
@@ -29,6 +29,7 @@ export function mountMacroDroid(card, store, { configure, reveal, announce, noti
     empty.hidden = true;
     if (completed) {
       notify(line);
+      if (warning) onFailure(result);
       navigator.vibrate?.(15);
     } else announce(line);
   }
@@ -163,5 +164,15 @@ export function mountMacroDroid(card, store, { configure, reveal, announce, noti
   }
   window.addEventListener('pagehide', cancel);
   render();
-  return { run, render, reset, isSending };
+  function addPreset(label) {
+    if (store.value.quickActions.some(item => item.label.toLowerCase() === label.toLowerCase())) return;
+    const preset = { id: newActionId(), label, action: label, body: '' };
+    if (!store.update({ quickActions: [...store.value.quickActions, preset] }, { requireStorage: true })) {
+      notify('빠른 실행을 저장할 수 없습니다. 브라우저 저장 권한을 확인하세요.');
+      return;
+    }
+    render();
+    notify(label + ' · 빠른 실행에 추가했습니다.');
+  }
+  return { run, render, reset, isSending, addPreset };
 }

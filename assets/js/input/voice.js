@@ -6,7 +6,7 @@ export function intentFor(value) {
   return commands.get(value.trim().replace(/[\s.!?。？！]+/g, '')) ?? 'question';
 }
 
-export function mountVoice(input, execute, { button, announce, setState, onListen }) {
+export function mountVoice(input, execute, { button, announce, setState, onListen, onState }) {
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   let active;
   let draft = '';
@@ -25,7 +25,7 @@ export function mountVoice(input, execute, { button, announce, setState, onListe
   }
   button.setAttribute('aria-pressed', 'false');
   button.addEventListener('click', () => {
-    if (!Speech) { announce('브라우저에서 음성 인식을 지원하지 않습니다. 명령을 입력하세요.'); return; }
+    if (!Speech) { onState('warning'); announce('브라우저에서 음성 인식을 지원하지 않습니다. 명령을 입력하세요.'); return; }
     if (active) { stop(); setState('idle'); announce('음성 인식을 중지했습니다.'); return; }
     const recognition = new Speech();
     active = recognition;
@@ -37,6 +37,7 @@ export function mountVoice(input, execute, { button, announce, setState, onListe
     recognition.onstart = () => {
       if (active !== recognition) return;
       setState('listening');
+      onState('ready');
       announce('듣는 중 · 한국어');
     };
     recognition.onresult = event => {
@@ -66,6 +67,7 @@ export function mountVoice(input, execute, { button, announce, setState, onListe
         'no-speech': '음성을 감지하지 못했습니다. 다시 말하거나 명령을 입력하세요.',
       };
       setState('error');
+      if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].includes(event.error)) onState('warning');
       announce(errors[event.error] ?? '음성 인식에 연결할 수 없습니다. 명령을 입력하세요.');
     };
     recognition.onend = () => {
@@ -83,6 +85,7 @@ export function mountVoice(input, execute, { button, announce, setState, onListe
     } catch {
       active = null;
       button.setAttribute('aria-pressed', 'false');
+      onState('warning');
       announce('음성 인식을 시작할 수 없습니다. 명령을 입력하세요.');
     }
   });

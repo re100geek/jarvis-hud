@@ -1,4 +1,4 @@
-const cacheName = 'jarvis-hud-v1.4';
+const cacheName = 'jarvis-hud-v1.5';
 const shell = [
   './', './index.html', './manifest.webmanifest', './assets/icons/hud.svg',
   './assets/icons/hud-192.png', './assets/icons/hud-512.png',
@@ -6,6 +6,7 @@ const shell = [
   './assets/js/app.js', './assets/js/audio.js', './assets/js/state.js', './assets/js/ui.js',
   './assets/js/automation/macrodroid.js', './assets/js/widgets/macrodroid.js', './assets/js/widgets/macrodroid-settings.js',
   './assets/js/ai/hashconnect.js', './assets/js/ai/providers.js',
+  './assets/js/setup/notice.js', './assets/js/setup/diagnostics.js', './assets/js/setup/onboarding.js',
   './assets/js/input/dock.js', './assets/js/widgets/response-tools.js',
   './assets/js/input/commands.js', './assets/js/input/touch.js', './assets/js/input/voice.js',
   './assets/js/input/gesture.js', './assets/js/input/hand-signals.js', './assets/js/input/hand-frame.html',

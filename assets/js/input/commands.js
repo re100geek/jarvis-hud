@@ -52,7 +52,7 @@ export function createCommands({ layout, store, core, announce, automate, onRese
     try {
       const { text } = await askProvider(config, prompt, { signal: controller.signal });
       if (pending !== controller) return;
-      core.answer(provider.name, text, true);
+      core.answer(provider.name, text, true, prompt);
       core.state('idle');
       announce('AI 응답 · ' + provider.name);
       if (voice) core.playResponse();

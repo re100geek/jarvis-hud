@@ -35,7 +35,7 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--inset);
   border-radius: 2px;
 }
-button, .button-link { padding: 0 12px; cursor: pointer; }
+button, .button-link { min-width: 44px; padding: 0 12px; cursor: pointer; }
 button:hover, .button-link:hover { border-color: var(--cyan); }
 button:disabled { cursor: wait; color: var(--muted); }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
