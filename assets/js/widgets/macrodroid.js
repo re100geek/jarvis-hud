@@ -174,5 +174,5 @@ export function mountMacroDroid(card, store, { configure, reveal, announce, noti
     render();
     notify(label + ' · 빠른 실행에 추가했습니다.');
   }
-  return { run, render, reset, isSending, addPreset };
+  return { run, render, reset, isSending, addPreset, record };
 }

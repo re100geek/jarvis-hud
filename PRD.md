@@ -101,10 +101,16 @@ card, particle clouds, glitch text, autoplaying video background.
 - Mic button using `SpeechRecognition` / `webkitSpeechRecognition` with
   `lang = ko-KR`; shows interim transcript; falls back to a clear notice if
   unsupported.
-- Bottom command bar accepts typed commands. Recognized intents:
-  `날씨` (weather), `일정` (schedule), `전체 정리` (tidy layout), `초기화`
-  (reset layout + settings with confirmation), plus free-form questions sent to
-  the configured AI provider.
+- Recognized intents:
+  `날씨` (weather), `일정` (schedule), `시간표` (routine), `전체 정리` (tidy),
+  `초기화` (reset layout + settings with confirmation), `요약해줘` (summarise the
+  last answer), `다시` (retry), `복사` (copy), `멈춰` (stop speech and playback),
+  `카메라 켜` / `카메라 꺼`, `설치`, `백업` / `복원`, `도움말`, plus free-form
+  questions sent to the configured AI provider.
+- A wake word (`자비스`, `자비스야`, `헤이 자비스`, `jarvis`) and trailing
+  punctuation are stripped before matching, so a spoken sentence and a typed
+  command reach the same intent. Anything that does not match a command stays a
+  question for the AI provider.
 - Commands answer both in the HUD (the relevant widget opens and reacts) and in
   a one-line HUD log. Unknown input goes to the AI if a provider is connected,
   otherwise to a helpful hint.
@@ -187,9 +193,9 @@ card, particle clouds, glitch text, autoplaying video background.
 - Everything a thumb reaches without scrolling: the fixed deck at the bottom of
   the screen holds a widget dock, a command chip bar, the HUD log and the input
   row, and never covers widget content (its measured height drives `--dock`).
-- **Widget dock:** `코어`, `날씨`, `일정`, `자동화`, `런처`, `설정`. One tap focuses
+- **Widget dock:** `코어`, `날씨`, `루틴`, `일정`, `자동화`, `런처`, `설정`. One tap focuses
   and opens that widget; the matching button carries `aria-current`.
-- **Command chips:** `날씨`, `일정`, `전체 정리`, every saved MacroDroid quick
+- **Command chips:** `날씨`, `일정`, `시간표`, `전체 정리`, every saved MacroDroid quick
   action, then the last five typed commands (newest first, case- and
   whitespace-insensitive duplicates removed). A chip runs on one tap without
   using the input. Recent commands are stored in `localStorage`; entries longer
@@ -243,6 +249,124 @@ card, particle clouds, glitch text, autoplaying video background.
   estimated reading time in seconds or minutes. Summary and retry send a second
   request to the same provider and report a failure inside the card, keeping the
   original answer.
+
+### 4.9 Routine: timetable and exam D-day (v1.6)
+
+- Widget **루틴** (dock label `루틴`, card code `ROUTINE`) turns the HUD into a
+  school-day instrument: **the only two questions a student asks at 7:50 are
+  "what class is now" and "what is coming next".**
+- Data is local only (`localStorage.routine`): a display label (`서울고 1학년`),
+  up to 12 period start times (`08:50`), five weekday subject rows, and an exam
+  list (`title`, `date`, removable `예시` sample). Every shipped sample is
+  generic — no real school, class, or exam name may appear in the repo.
+- Header panel: today's date and weekday, the live period (`3교시 영어`), the
+  start–end window, minutes remaining, the next subject, and a 2px progress
+  rule. Before the first period it counts to the start, after the last it names
+  the next school day's first period, and on a day without classes it says so.
+- Week grid: period number and start time, 월–금 columns, today's column framed
+  with hairlines and marked `aria-current="date"`, the live period's row in the
+  accent colour. Cells never wrap or push the card wider than the viewport; the
+  host scrolls horizontally only if a subject name is unusually long.
+- Exam strip: the nearest three exams as `D−n / D-DAY / D+n` chips with the date
+  and a manage button per exam (edit, delete). Adding an exam asks for a name and
+  date in the same editor the schedule uses.
+- `시간표 편집` edits the label, the period times (comma separated, validated as
+  `HH:MM`) and the table as one textarea (`월: 국어, 수학` per line) so the mobile
+  keyboard opens once, not six times. `예시 복원` returns the widget to the
+  generic sample after a confirmation.
+- An empty day stays empty; the sample table is only used when no routine has
+  been saved yet.
+
+### 4.10 MacroDroid notification bridge (v1.6)
+
+- The automation card carries an **알림 브리지** section: a title field, a body
+  field, `알림 보내기`, `매크로 안내`, `안내 복사` and `HUD 링크 복사`.
+- Sending performs one GET to `<base>` + `notify` with `title` and `text` query
+  parameters (plus any saved query parameters). The phone-side macro is a
+  webhook trigger named `notify` with an "알림 표시" action that reads those
+  query variables — the guide states this and says the exact variable names are
+  listed in the MacroDroid magic-text picker of the installed version.
+- Every attempt writes one line to the automation console (`알림 브리지 ·
+  HTTP 200`) and reports a failure in the section and the notice bar; a missing
+  webhook opens the settings field instead of failing silently.
+- `HUD 링크 복사` copies `<origin><path>#open=routine`; MacroDroid's notification
+  action can open it so a device notification lands directly on the timetable.
+  The HUD reads `open=` from the hash or the query on start and reload.
+
+### 4.11 Permission re-request and gesture calibration (v1.6)
+
+- **Permission path over copy:** when camera or microphone access fails, the HUD
+  reads `navigator.permissions` and says which state it is in. A denied camera
+  explains that Chrome will not ask again and offers `권한 안내`, a sheet with the
+  three real steps for the current platform (Android: address-bar lock icon →
+  권한 → 카메라 허용 → 다시 시도; iOS: aA/사이트 설정; desktop: site information
+  icon), the current permission state, a `권한 확인` re-read, and `다시 시도`
+  which calls `getUserMedia` again from that sheet. The notice bar itself offers
+  `다시 시도` when the permission is merely in the `prompt` state.
+- **Hand-size normalisation:** every gesture measurement is divided by the palm
+  span (wrist→middle knuckle averaged with index→pinky knuckle), so a small hand
+  far from the camera and a large hand close to it produce the same numbers.
+  Frames whose palm spans less than 3.5% of the frame are ignored and the preview
+  says `손을 조금 더 가까이`.
+- **Calibration:** while an open hand is visible the HUD samples the resting
+  thumb–index ratio (median of the last 10 frames, slowly smoothed) and derives
+  the pinch thresholds from it (enter ≈ 0.3 × resting, capped to 0.2–0.5, exit
+  1.35 × enter). A pinch must hold for two frames to start a grab, which removes
+  the single-frame false grabs that previously dropped widgets.
+- The preview shows the calibration progress (`손 크기 보정 중 60%`) with a 2px
+  amber rule and switches to `인식 중 · 손 추적` once calibrated. Nothing about the
+  camera is sent anywhere; the landmarks stay in the page.
+
+### 4.12 Install, update and cache policy (v1.6)
+
+- **Install:** `beforeinstallprompt` is captured at load. When the browser offers
+  an install (or on Android/iOS where a menu install exists) a `설치` control
+  appears in the top bar and in `데이터 · 앱`; it either calls the deferred
+  `prompt()` or opens a three-step guide for the platform. The control hides when
+  the app already runs standalone. `manifest.webmanifest` declares shortcuts for
+  루틴 / 날씨 / 일정 (`#open=routine` etc.).
+- **Update banner:** the service worker no longer takes over a live tab. A new
+  build installs and waits; the HUD detects `registration.waiting` (or an
+  `updatefound` worker reaching `installed` under an existing controller) and
+  shows `새 버전 1.6 준비됨 · [새로고침] [나중에]` inside the command deck, so the
+  bar can never cover widget content. `새로고침` posts `SKIP_WAITING`, reloads once
+  the new worker controls the page, and falls back to a plain reload if the
+  browser does not answer in 1.6 s. A first install still activates immediately.
+- **Cache policy:** two named caches per version. `jarvis-hud-v1.6` holds the app
+  shell (precached on install, then stale-while-revalidate per file).
+  `jarvis-hud-runtime-v1.6` holds cross-origin answers: Open-Meteo forecasts are
+  network-first with the last good answer as the offline fallback, CDN files are
+  cache-first. Navigations are network-first with the cached document as the
+  fallback; a non-document frame (MediaPipe) never receives `index.html` in its
+  place. Activating a version deletes every other `jarvis-hud-*` cache.
+
+### 4.13 JSON backup and restore (v1.6)
+
+- `데이터 · 앱` in the settings card shows the app version and install state and
+  offers `JSON 내보내기` / `JSON 가져오기`.
+- The export is `{format:"jarvis-hud-backup", formatVersion, app, stateVersion,
+  exportedAt, excluded, data}` where `data` holds layout order, collapsed state,
+  sound, city, links, events, quick actions, routine and the onboarding flag.
+  **The AI provider (API key) and the MacroDroid webhook (device URL) are never
+  written to the file** and the panel says so.
+- Import accepts files up to 500 KB, rejects anything without the format marker,
+  runs the same sanitiser a reload runs, then shows a confirmation listing what
+  was found (`일정 n · 링크 n · 빠른 실행 n · 시험 n · 과목 n · 도시`). On confirm every
+  widget re-renders from the restored state; a failing `localStorage` write is
+  reported instead of silently losing the data.
+
+### 4.14 Self-check (v1.6)
+
+- `자체 검사` at the bottom of the settings card runs an in-app regression pass and
+  prints one row per check with a status dot: console errors since load, every
+  visible control ≥ 44×44 px, every button has an accessible name,
+  `aria-expanded` matches the collapsed state, no horizontal overflow, storage
+  writable, the expected `jarvis-hud-v1.6` cache present, a measured frame rate,
+  the deck's share of the viewport, the motion preference, and how many modules
+  loaded.
+- The pass runs once by itself after load and on demand; `보고서 복사` copies a
+  plain-text report (verdict, label, detail) for a bug report. A failing row is a
+  warning, never a blocked action.
 
 ## 5. AI provider settings + one-click `#` connect
 
@@ -328,3 +452,36 @@ README.md                  what it is, how to run, how to connect a provider via
     retry and TTS with the original restored by `원문`; every visible button is at
     least 44×44 px at 390×844, 844×390 and 1280×800; `sw.js` cache name is
     `jarvis-hud-v1.5`; console errors 0.
+16. v1.6 routine: the sample week renders with exactly one `is-today` column and
+    an `aria-current="date"` header; with a stubbed clock the panel reports the
+    live period before/during/after school and the next school day on a weekend;
+    editing label, period times and table persists across reload; adding and
+    deleting an exam updates the strip; `예시 복원` restores the generic sample; a
+    day missing from the data stays empty (no sample subjects leak in); a v1.5
+    state migrates with routine inserted after weather and its events, provider
+    and collapsed flags intact; `sw.js` cache name is `jarvis-hud-v1.6`; console
+    errors 0.
+17. v1.6 weather advice: a dry 6 °C forecast yields a garment line, a 78% rain
+    forecast yields `우산 필수` with `data-tone="alert"`, snow yields
+    `눈 가능 · 미끄럼 주의`, and no fixture produces `undefined` or raw JSON.
+18. v1.6 permissions and gestures: a denied camera shows the platform steps (lock
+    icon on Android), the guide re-reads the permission state, `다시 시도` calls
+    `getUserMedia` again, and a prompt-state denial offers `다시 시도` in the notice
+    bar; an unsupported speech API still offers `입력창으로`; the gesture module
+    ignores a hand below 3.5% palm span, needs two pinch frames before a grab,
+    completes calibration after eight open frames, reports progress, and still
+    swipes with an open palm.
+19. v1.6 install and update: with an installed waiting worker the bar reads
+    `새 버전 1.6 준비됨`, `새로고침` posts `SKIP_WAITING` and the page reloads under
+    the new worker, `나중에` hides it; a first install still activates at once; the
+    install control is hidden without a prompt on desktop, appears and calls
+    `prompt()` when the event fires, and hides when standalone; the manifest
+    shortcuts open 루틴 / 날씨 / 일정; the runtime cache exists after a controlled
+    load.
+20. v1.6 data and self check: the export file carries the backup marker, the
+    event/link counts, and no provider key or webhook URL; importing it replaces
+    city, events and layout and re-renders every widget; a foreign JSON file is
+    refused with a readable message; the self check lists every row, reports 0
+    console errors, no control below 44 px, no horizontal overflow, and copies a
+    text report; all three viewports stay overflow-free with the deck under 150 px
+    in landscape.

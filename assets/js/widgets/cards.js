@@ -2,6 +2,7 @@ import { button, element, icon } from '../ui.js';
 
 const metadata = {
   weather: ['날씨', 'ENVIRONMENT', 'weather'],
+  routine: ['루틴', 'ROUTINE', 'routine'],
   schedule: ['일정', 'SCHEDULE', 'calendar'],
   launcher: ['프로젝트', 'LAUNCHER', 'launch'],
   settings: ['연결 설정', 'CONFIGURATION', 'settings'],

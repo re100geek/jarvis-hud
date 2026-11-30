@@ -133,3 +133,29 @@ export async function requestWebhook(config, action, signal) {
   });
   return response.status;
 }
+
+export const notificationAction = 'notify';
+
+// The phone-side macro has a webhook trigger named notify and an "알림 표시"
+// action. Title and text travel as query parameters so one saved trigger can
+// raise any notification the HUD asks for.
+export function buildNotificationUrl(config, { title, text } = {}) {
+  const base = readBase(config?.baseUrl);
+  if (!base) return null;
+  const params = new URLSearchParams(readQuery(config?.query ?? '') ?? []);
+  params.set('title', String(title ?? '').trim().slice(0, 80));
+  params.set('text', String(text ?? '').trim().slice(0, 200));
+  const url = new URL(base + notificationAction);
+  url.search = params.toString();
+  return url.href;
+}
+
+export async function sendNotification(config, payload, signal) {
+  const url = buildNotificationUrl(config, payload);
+  if (!url) throw new Error('웹훅 주소가 없습니다.');
+  const response = await fetch(url, {
+    method: 'GET', mode: 'cors', signal, credentials: 'omit', cache: 'no-store',
+    redirect: 'error', referrerPolicy: 'no-referrer',
+  });
+  return response.status;
+}

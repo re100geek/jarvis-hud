@@ -64,11 +64,13 @@ export function mountOnboarding(container, store, { configureAI, configureMacro,
 
   function collapse(value) {
     steps.hidden = value;
+    panel.dataset.collapsed = String(value);
     fold.textContent = value ? '펼치기' : '접기';
     fold.setAttribute('aria-expanded', String(!value));
   }
   fold.onclick = () => collapse(!steps.hidden);
   shortLandscape.addEventListener('change', event => { if (event.matches) collapse(true); });
+  const phone = matchMedia('(max-width: 639px)');
   function refresh() {
     const { provider, automation, onboardingUsed, quickActions } = store.value;
     const ready = [Boolean(provider), Boolean(automation), onboardingUsed];
@@ -93,7 +95,9 @@ export function mountOnboarding(container, store, { configureAI, configureMacro,
     fold.focus({ preventScroll: true });
   }
   panel.hidden = store.value.onboardingDismissed;
-  collapse(shortLandscape.matches);
+  // On a phone the panel must not be the whole first screen: the HUD behind it
+  // is the point, so the steps start folded and the header keeps the status.
+  collapse(shortLandscape.matches || phone.matches);
   refresh();
   return { open, refresh, markUsed, reset() { panel.hidden = false; collapse(false); refresh(); } };
 }
