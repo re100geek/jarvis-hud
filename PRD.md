@@ -19,7 +19,7 @@ Live target: `https://re100geek.github.io/jarvis-hud/`
 | Privacy | **No real names, no school name, no real personal schedule, no home address** anywhere in the code, demo data, comments, commits, or screenshots. Sample events use plainly generic text (`예시: 팀 회의`, `Sample: project review`). |
 | Author | Commits by `re100geek <re100geek@users.noreply.github.com>`. |
 | Language | UI copy in Korean, with an EN toggle if cheap to add. Code comments in English. |
-| Performance | First paint under ~1.5 s on a mid-range Android over 4G. 60 fps for the core visualizer on desktop, ≥30 fps on a phone. No layout thrash from `requestAnimationFrame`. |
+| Performance | First paint under ~1.5 s on a mid-range Android over 4G. 60 fps for the core visualizer on desktop, ≥30 fps on a phone. No layout thrash from `requestAnimationFrame`. A power-saving mode caps the visualizer at 30 fps and stops idle animation. |
 | Compatibility | Latest Chrome / Edge / Samsung Internet / Safari. Graceful degradation everywhere: no camera → everything still works by touch; no Web Speech → the command bar still works by typing; no network → cached/placeholder widget states. |
 
 ## 1. Visual direction — "precision instrument, not neon soup"
@@ -317,7 +317,7 @@ card, particle clouds, glitch text, autoplaying video background.
   amber rule and switches to `인식 중 · 손 추적` once calibrated. Nothing about the
   camera is sent anywhere; the landmarks stay in the page.
 
-### 4.12 Install, update and cache policy (v1.6)
+### 4.12 Install, update and cache policy (v1.6, names follow the app version since v1.7)
 
 - **Install:** `beforeinstallprompt` is captured at load. When the browser offers
   an install (or on Android/iOS where a menu install exists) a `설치` control
@@ -328,13 +328,13 @@ card, particle clouds, glitch text, autoplaying video background.
 - **Update banner:** the service worker no longer takes over a live tab. A new
   build installs and waits; the HUD detects `registration.waiting` (or an
   `updatefound` worker reaching `installed` under an existing controller) and
-  shows `새 버전 1.6 준비됨 · [새로고침] [나중에]` inside the command deck, so the
-  bar can never cover widget content. `새로고침` posts `SKIP_WAITING`, reloads once
-  the new worker controls the page, and falls back to a plain reload if the
+  shows `새 버전 <version> 준비됨 · [새로고침] [나중에]` inside the command deck, so
+  the bar can never cover widget content. `새로고침` posts `SKIP_WAITING`, reloads
+  once the new worker controls the page, and falls back to a plain reload if the
   browser does not answer in 1.6 s. A first install still activates immediately.
-- **Cache policy:** two named caches per version. `jarvis-hud-v1.6` holds the app
+- **Cache policy:** two named caches per version. `jarvis-hud-v1.7` holds the app
   shell (precached on install, then stale-while-revalidate per file).
-  `jarvis-hud-runtime-v1.6` holds cross-origin answers: Open-Meteo forecasts are
+  `jarvis-hud-runtime-v1.7` holds cross-origin answers: Open-Meteo forecasts are
   network-first with the last good answer as the offline fallback, CDN files are
   cache-first. Navigations are network-first with the cached document as the
   fallback; a non-document frame (MediaPipe) never receives `index.html` in its
@@ -361,12 +361,71 @@ card, particle clouds, glitch text, autoplaying video background.
   prints one row per check with a status dot: console errors since load, every
   visible control ≥ 44×44 px, every button has an accessible name,
   `aria-expanded` matches the collapsed state, no horizontal overflow, storage
-  writable, the expected `jarvis-hud-v1.6` cache present, a measured frame rate,
-  the deck's share of the viewport, the motion preference, and how many modules
-  loaded.
+  writable, the expected `jarvis-hud-v1.7` cache present, a measured frame rate,
+  the deck's share of the viewport, the motion preference, the effective
+  performance mode, and how many modules loaded.
 - The pass runs once by itself after load and on demand; `보고서 복사` copies a
   plain-text report (verdict, label, detail) for a bug report. A failing row is a
   warning, never a blocked action.
+
+### 4.15 Glance strip (v1.7)
+
+- A sticky three-cell strip sits directly under the telemetry row and answers the
+  three questions a phone user has before scrolling: **which class is now**, **what
+  the weather asks of them**, and **what is next**.
+  - 루틴 cell: `지금 · 3교시 수학 · 45분 · 다음 한국사`; before school `곧 · 1교시
+    영어 · 08:50 · 50분 후` (a start clock instead of a minute count beyond 90
+    minutes), after school `오늘 · 수업 끝 · 다음 목 1교시 …`, on a day without
+    classes `오늘 · 수업 없음`.
+  - 날씨 cell: `12° 흐림` plus the one advice part that changes a decision
+    (`우산 필수`, `우산 확인`, `두꺼운 겉옷`); the condition word is never repeated
+    in the detail line, and no forecast shows `— · 불러오는 중`.
+  - 일정 cell: the nearest upcoming event with `D−n`/`오늘` and its time; with no
+    events the nearest exam with its D-day (opening 루틴); with neither, `없음 ·
+    일정 추가`.
+- Each cell is a button that opens the widget it summarises; every cell is at
+  least 44 px tall, and only the live period is cyan, only a today/next-day item
+  is amber.
+- It repaints on every store write, every 30 s, when the tab becomes visible, and
+  therefore across the day boundary.
+- Height: one line per cell in short landscape (45 px), three short lines in
+  portrait and on desktop (60 px); its measured height is written to
+  `--glance` so `scroll-margin` keeps a focused card's header below the strip.
+- The strip is drawn from the same stores as the widgets and never ships sample
+  personal data.
+
+### 4.16 Power-saving mode (v1.7)
+
+- `설정 → 화면 · 성능` offers `자동 / 절전 / 최대`; the choice persists and is
+  cleared by a settings reset.
+- **자동** picks 절전 when the Battery API reports ≤ 20% and not charging, or
+  when `navigator.connection.saveData` is on; otherwise 최대.
+- **절전** (`data-perf="eco"` on `<html>`): the core visualizer draws at most
+  30 fps, paced by a timer instead of a 60 Hz animation frame; with the mic
+  visualizer idle it draws nothing and polls once a second, so the frame loop
+  stops; the FPS readout shows `—` instead of a token 1 fps. CSS stops the radar
+  sweep, reveal transitions, state-ring glow and progress easing.
+- **최대** keeps 60 fps and every transition.
+- Telemetry gains `PWR MAX|ECO`; an automatic switch says so once in a toast
+  (`배터리 12% · 절전 모드로 전환했습니다.`), and the settings line always names
+  the effective mode plus `자동 판단` when the setting is 자동.
+
+### 4.17 Pinned command chips (v1.7)
+
+- A user can pin up to six of their own commands. Each chip is
+  `{id, label, command}` in `localStorage.presets`, shown **first** in the chip
+  bar with a 2 px cyan inset edge so it never reads as a built-in.
+- Tap runs the command through the normal command path (built-in intent,
+  MacroDroid trigger or AI question). Long-press, right-click or the keyboard
+  menu key opens a sheet: `이름·명령 수정`, `앞으로`, `뒤로`, `삭제`.
+- `고정 추가` is the last chip and opens the same editor, prefilled from the
+  command input; long-pressing any other chip offers `이 명령을 고정` prefilled
+  with that chip's command. The onboarding step ③ and `도움말` both mention the
+  long-press.
+- Limits and hygiene: label ≤ 14 characters, command ≤ 200, at most six,
+  duplicates (case/space-insensitive) refused, URLs and anything key-shaped
+  refused; the list is sanitised on load and on import. The backup carries the
+  pins; the AI provider key and webhook URL still never leave the device.
 
 ## 5. AI provider settings + one-click `#` connect
 
@@ -485,3 +544,19 @@ README.md                  what it is, how to run, how to connect a provider via
     console errors, no control below 44 px, no horizontal overflow, and copies a
     text report; all three viewports stay overflow-free with the deck under 150 px
     in landscape.
+21. v1.7 glance strip: the strip shows the live period, the weather advice and
+    the nearest event on a fresh load and after a schedule edit; the exam
+    fallback opens 루틴 and the empty state reads `없음 · 일정 추가`; tapping a cell
+    opens its widget; the strip stays at the top while scrolling and a focused
+    card header is never hidden beneath it; each cell is ≥ 44 px and the strip is
+    about 60 px in portrait and 45 px in short landscape; console errors 0.
+22. v1.7 power saving: `절전` sets `data-perf="eco"`, `PWR ECO`, no radar
+    animation, no idle animation frames (≤ 3 per second), and `—` for FPS; a
+    12% battery with the charger off switches 자동 to eco and says so once; the
+    choice survives a reload; `최대` restores the sweep; the self check lists
+    `성능 모드`.
+23. v1.7 pinned chips: a chip can be added, renamed, reordered and deleted from
+    its long-press sheet; a duplicate command and a seventh pin are refused with a
+    readable message; pins survive reload, are counted in the backup and restored
+    by it; a tap runs the command; `sw.js` cache name is `jarvis-hud-v1.7`;
+    console errors 0.
