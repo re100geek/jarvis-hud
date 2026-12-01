@@ -151,6 +151,10 @@ export function mountSelfCheck(container, { store }) {
 
     const motion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     rows.push({ tone: 'ready', label: '모션 설정', detail: motion ? '감속 모드 · 애니메이션 정지' : '기본 모드 · 120–320ms 전환' });
+    const eco = document.documentElement.dataset.perf === 'eco';
+    rows.push({ tone: 'ready', label: '성능 모드',
+      detail: (eco ? '절전 · 30fps 상한 · 정지 시 중단' : '최대 · 60fps') +
+        (store.value.performance === 'auto' ? ' · 자동' : ' · 직접 선택') });
     const modules = performance.getEntriesByType('resource').filter(entry => /\.js(\?|$)/.test(entry.name)).length;
     rows.push({ tone: 'none', label: '모듈', detail: modules + '개 로드 · ' + Math.round(performance.now()) + 'ms 경과' });
 

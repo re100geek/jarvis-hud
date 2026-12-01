@@ -51,7 +51,7 @@ export function mountOnboarding(container, store, { configureAI, configureMacro,
   });
   copy.setAttribute('aria-label', '웹훅 URL 양식 복사');
   macro.after(template);
-  const use = step('③ 한 손 조작', '하단 독으로 위젯을 열고, 옆으로 밀어 명령 칩을 골라 실행하세요.');
+  const use = step('③ 한 손 조작', '하단 독으로 위젯을 열고, 옆으로 밀어 명령 칩을 골라 실행하세요. 칩을 길게 누르면 그 명령을 고정할 수 있습니다.');
   control(use, '독 사용해 보기', () => { markUsed(); document.querySelector('[data-dock-widget=weather]').click(); });
   const footer = element('div', 'setup-actions onboarding-footer');
   control(footer, '닫기', () => { panel.hidden = true; });
