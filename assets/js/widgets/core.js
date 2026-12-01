@@ -1,4 +1,5 @@
 import { button, element } from '../ui.js';
+import { perfCap, perfMode } from '../setup/performance.js';
 import { mountResponseTools } from './response-tools.js';
 import { svgNode } from './weather-chart.js';
 
@@ -143,15 +144,44 @@ function mountSpectrum(stage, canvas, audio) {
   let visible = false;
   let frames = 0;
   let measured = null;
-  let frame;
+  let frame = 0;
+  let timer = 0;
   let previous = 0;
   let started = 0;
   const data = new Uint8Array(128);
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const rays = Array.from({ length: 48 }, (_, i) => [Math.cos(i * tau / 48), Math.sin(i * tau / 48)]);
 
+  function stopLoop() {
+    if (frame) cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    frame = timer = 0;
+  }
+
+  function schedule(delay) {
+    stopLoop();
+    // Saving power means fewer wake-ups, not just fewer pixels: a timer at the
+    // capped interval replaces the 60 Hz animation frame callback.
+    if (delay) timer = setTimeout(() => draw(performance.now()), delay);
+    else frame = requestAnimationFrame(draw);
+  }
+
+  function next() {
+    schedule(perfMode() === 'eco' ? 1000 / perfCap() : 0);
+  }
+
   function draw(time) {
+    frame = timer = 0;
     if (!started) started = time;
+    const source = audio.analyser;
+    if (!source && perfMode() === 'eco') {
+      context.clearRect(0, 0, size, size);
+      previous = 0;
+      measured = null;
+      started = frames = 0;
+      schedule(1000);
+      return;
+    }
     frames++;
     if (time - started >= 1000) {
       const value = Math.round(1000 * frames / (time - started));
@@ -161,7 +191,6 @@ function mountSpectrum(stage, canvas, audio) {
       frames = 0;
       started = time;
     }
-    const source = audio.analyser;
     if (source || previous) {
       context.clearRect(0, 0, size, size);
       if (source) {
@@ -181,14 +210,14 @@ function mountSpectrum(stage, canvas, audio) {
       }
       previous = Boolean(source);
     }
-    frame = requestAnimationFrame(draw);
+    next();
   }
 
   function sync() {
-    cancelAnimationFrame(frame);
+    stopLoop();
     measured = null;
     started = frames = 0;
-    if (visible && size && !document.hidden && !motion.matches) frame = requestAnimationFrame(draw);
+    if (visible && size && !document.hidden && !motion.matches) schedule(perfMode() === 'eco' ? 1000 : 0);
     else if (size) context.clearRect(0, 0, size, size);
   }
   new ResizeObserver(entries => {
@@ -198,6 +227,9 @@ function mountSpectrum(stage, canvas, audio) {
   }).observe(stage);
   new IntersectionObserver(entries => { visible = entries[0].isIntersecting; sync(); }).observe(stage);
   document.addEventListener('visibilitychange', sync);
+  document.addEventListener('hud-perf', sync);
   motion.addEventListener('change', sync);
-  return () => measured;
+  // In eco mode the loop idles on a one-second timer, so it reports no frame
+  // rate instead of an honest-looking "1 fps".
+  return () => (perfMode() === 'eco' && !audio.analyser ? null : measured);
 }

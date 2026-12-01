@@ -50,6 +50,8 @@ export function mountUpdate({ notify, announce }) {
         notify('오프라인 캐시를 준비하지 못했습니다. 온라인 상태에서 다시 열어 주세요.');
         return;
       }
+      // A browser that blocks service workers can answer with nothing at all.
+      if (!registration) return;
       if (registration.waiting && navigator.serviceWorker.controller) show(registration.waiting);
       registration.addEventListener('updatefound', () => {
         const worker = registration.installing;

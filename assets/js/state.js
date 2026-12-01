@@ -3,7 +3,7 @@ import { defaultQuickActions, parseQuickAction, parseSettings } from './automati
 
 const storageName = 'jarvis-hud';
 export const stateVersion = 4;
-export const appVersion = '1.6';
+export const appVersion = '1.7';
 export const layoutOrder = Object.freeze(['weather', 'routine', 'schedule', 'launcher', 'automation', 'settings']);
 export const defaultCity = Object.freeze({ name: '김해', latitude: 35.2342, longitude: 128.8894 });
 const defaultLinks = [
@@ -44,7 +44,7 @@ export function defaultRoutine() {
 function defaults() {
   return {
     version: stateVersion, order: [...layoutOrder], collapsed: {}, provider: null, sound: false,
-    onboardingDismissed: false, onboardingUsed: false,
+    onboardingDismissed: false, onboardingUsed: false, performance: 'auto', presets: [],
     automation: null, quickActions: defaultQuickActions(), commandHistory: [],
     city: { ...defaultCity }, weather: null, links: defaultLinks.map(link => ({ ...link })),
     events: [{ id: 'sample', title: 'Sample: project review', date: offsetDate(7), sample: true }],
@@ -102,6 +102,8 @@ function migrate(saved, fallback) {
     automation: saved.automation ? parseSettings(saved.automation).config ?? null : null,
     quickActions: migrateActions(saved, fallback.quickActions),
     commandHistory: cleanHistory(saved.commandHistory),
+    presets: sanitizePresets(saved.presets),
+    performance: ['auto', 'eco', 'max'].includes(saved.performance) ? saved.performance : 'auto',
     onboardingDismissed: saved.onboardingDismissed === true, onboardingUsed: saved.onboardingUsed === true,
     city: validCity ? city : fallback.city,
     weather: validCity && saved.weather?.current?.time && saved.weather?.hourly?.time && saved.weather?.daily?.time
@@ -128,10 +130,34 @@ function migrateActions(saved, defaults) {
   });
 }
 
+const presetLimit = 6;
+const secretish = /https?:\/\/|[?&#]key=|\b(?:authorization|bearer)\s|\bs[k]-/i;
+
+// A pinned chip is a command the user saved by hand: short label, short
+// command, no URL and no key. Anything else is dropped on load and on import.
+export function sanitizePresets(items) {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    if (!item || typeof item.label !== 'string' || typeof item.command !== 'string') continue;
+    if (typeof item.id !== 'string' || !/^[\w-]{1,64}$/.test(item.id)) continue;
+    const label = item.label.trim().slice(0, 14);
+    const command = item.command.trim().slice(0, 200);
+    if (!label || !command || secretish.test(command)) continue;
+    const key = command.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: item.id, label, command });
+    if (out.length >= presetLimit) break;
+  }
+  return out;
+}
+
 function cleanHistory(items) {
   if (!Array.isArray(items)) return [];
   const safe = items.filter(item => typeof item === 'string').map(item => item.trim()).filter(item =>
-    item.length > 0 && item.length <= 2000 && !/https?:\/\/|[?&#]key=|\b(?:authorization|bearer)\s|\bs[k]-/i.test(item));
+    item.length > 0 && item.length <= 2000 && !secretish.test(item));
   const seen = new Set();
   return safe.filter(item => {
     const key = item.normalize('NFC').toLowerCase().replace(/\s+/g, ' ');
@@ -166,6 +192,9 @@ export function createStore() {
         return false;
       }
       state = next;
+      // Panels that read across widgets (the glance strip) follow every write
+      // without each widget having to call them.
+      document.dispatchEvent(new CustomEvent('hud-state', { detail: { keys: Object.keys(changes) } }));
       return true;
     },
     canWrite() {
@@ -179,7 +208,7 @@ export function createStore() {
     },
     resetSettings() {
       return this.update({ order: [...layoutOrder], collapsed: {}, provider: null, sound: false,
-        onboardingDismissed: false, onboardingUsed: false,
+        onboardingDismissed: false, onboardingUsed: false, performance: 'auto', presets: [],
         automation: null, quickActions: defaultQuickActions(), commandHistory: [],
         city: { ...defaultCity }, weather: null }, { requireStorage: true });
     },

@@ -1,4 +1,4 @@
-const version = '1.6';
+const version = '1.7';
 const cacheName = 'jarvis-hud-v' + version;
 const runtimeName = 'jarvis-hud-runtime-v' + version;
 const shell = [
@@ -12,6 +12,7 @@ const shell = [
   './assets/js/ai/hashconnect.js', './assets/js/ai/providers.js',
   './assets/js/setup/notice.js', './assets/js/setup/diagnostics.js', './assets/js/setup/onboarding.js',
   './assets/js/setup/install.js', './assets/js/setup/update.js', './assets/js/setup/selfcheck.js',
+  './assets/js/setup/performance.js', './assets/js/widgets/glance.js',
   './assets/js/input/dock.js', './assets/js/widgets/response-tools.js',
   './assets/js/input/commands.js', './assets/js/input/touch.js', './assets/js/input/voice.js',
   './assets/js/input/permissions.js',

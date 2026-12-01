@@ -2,6 +2,7 @@ import { mountNotice } from './setup/notice.js';
 import { mountDiagnostics, micSupported } from './setup/diagnostics.js';
 import { mountOnboarding } from './setup/onboarding.js';
 import { mountInstall } from './setup/install.js';
+import { mountPerformance, mountPerformanceSettings } from './setup/performance.js';
 import { mountUpdate } from './setup/update.js';
 import { mountSelfCheck } from './setup/selfcheck.js';
 import { createStore, layoutOrder } from './state.js';
@@ -9,6 +10,7 @@ import { button } from './ui.js';
 import { createCard } from './widgets/cards.js';
 import { createLayout, bindTouch } from './input/touch.js';
 import { mountWeather } from './widgets/weather.js';
+import { mountGlance } from './widgets/glance.js';
 import { mountRoutine } from './widgets/routine.js';
 import { mountSchedule } from './widgets/schedule.js';
 import { mountLauncher } from './widgets/launcher.js';
@@ -102,9 +104,11 @@ function voiceState(id, state, detail) {
 connectFromHash(store, notify);
 const cards = Object.fromEntries([...layoutOrder, 'core'].map(id => [id, createCard(id)]));
 const layout = createLayout(store, cards, announce);
+const glance = mountGlance(store, { select(id) { onboarding?.markUsed(); layout.select(id, true); } });
 const core = mountCore(cards.core, audio, store, announce, direction => layout.cycle(direction),
   id => layout.select(id, true), notify, state => voiceState('mic', state));
 const telemetry = mountTelemetry(core.fps);
+const performance = mountPerformance(store, { notify, telemetry });
 const settings = mountSettings(cards.settings, store, config => {
   commands.cancel();
   core.state('idle');
@@ -126,6 +130,7 @@ mountNotifyBridge(cards.automation, store, {
 });
 const weather = mountWeather(cards.weather, store, announce, value => {
   weatherState = value;
+  glance.render();
   diagnostics?.weather(value);
 });
 const routine = mountRoutine(cards.routine, store, announce);
@@ -159,6 +164,8 @@ function restoreAll() {
   schedule.render();
   launcher.render();
   routine.render();
+  glance.render();
+  performance.apply({ quiet: true });
   telemetry.provider(store.value.provider);
   weather.load();
   dock.render();
@@ -190,6 +197,8 @@ const commands = createCommands({ layout, store, core, announce, automate: autom
   weather.clear();
   core.reset();
   dock.render();
+  glance.render();
+  performance.apply({ quiet: true });
   onboarding.reset();
   refreshConnections();
   notify('배치와 연결 설정을 초기화했습니다.');
@@ -210,7 +219,7 @@ function executeFromDeck(value, remember = false) {
 }
 
 dock = mountDock({
-  store, execute: executeFromDeck,
+  store, execute: executeFromDeck, announce,
   select(id) {
     onboarding?.markUsed();
     layout.select(id, true);
@@ -239,6 +248,7 @@ diagnostics = mountDiagnostics(cards.settings.body, store, {
   speech: () => mic.click(), tts: core.sampleTTS, input: focusInput, webhookFailure,
 });
 diagnostics.weather(weatherState);
+mountPerformanceSettings(cards.settings.body, store, performance);
 dataSection = mountDataSection(cards.settings.body, store, {
   notify, announce, restore: restoreAll, install, refreshConnections,
 });

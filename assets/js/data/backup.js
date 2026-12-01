@@ -21,6 +21,7 @@ export function buildBackup(state) {
       links: state.links,
       events: state.events,
       quickActions: state.quickActions,
+      presets: state.presets,
       routine: state.routine,
       onboardingDismissed: state.onboardingDismissed,
     },
@@ -48,6 +49,7 @@ export function parseBackup(text) {
       events: data.events.length,
       links: data.links.length,
       quickActions: data.quickActions.length,
+      presets: data.presets.length,
       exams: data.routine.exams.length,
       subjects,
       city: data.city.name,
@@ -60,6 +62,7 @@ export function applyBackup(store, data) {
     order: data.order, collapsed: data.collapsed, sound: data.sound,
     city: data.city, weather: null, links: data.links, events: data.events,
     quickActions: data.quickActions, routine: data.routine,
+    presets: data.presets,
     onboardingDismissed: data.onboardingDismissed,
   };
   return store.update(patch, { requireStorage: true });
@@ -82,5 +85,5 @@ export function downloadBackup(store) {
 
 export function describeCounts(counts) {
   return '일정 ' + counts.events + ' · 링크 ' + counts.links + ' · 빠른 실행 ' + counts.quickActions +
-    ' · 시험 ' + counts.exams + ' · 과목 ' + counts.subjects + ' · 도시 ' + counts.city;
+    ' · 고정 ' + counts.presets + ' · 시험 ' + counts.exams + ' · 과목 ' + counts.subjects + ' · 도시 ' + counts.city;
 }

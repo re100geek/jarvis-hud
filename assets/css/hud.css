@@ -34,7 +34,7 @@ button[aria-pressed=true] { border-color: var(--cyan); color: var(--cyan); }
   min-width: 0;
   border: 1px solid var(--line);
   background: var(--panel);
-  scroll-margin-block: 8px var(--dock);
+  scroll-margin-block: calc(var(--glance, 52px) + 8px) var(--dock);
   outline: 1px solid transparent;
   outline-offset: 2px;
   transition: border-color 180ms ease, outline-color 180ms ease;
@@ -211,7 +211,7 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
 .automation-history { display: grid; gap: 4px; font-size: var(--xs); overflow-wrap: anywhere; }
 .automation-history:not(:empty) { margin-top: 4px; }
 .automation-history li + li { border-top: 1px solid var(--hairline); padding-top: 4px; }
-.card-head { scroll-margin-block: 8px var(--dock); }
+.card-head { scroll-margin-block: calc(var(--glance, 52px) + 8px) var(--dock); }
 .widget-dock {
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px;
 }
@@ -250,7 +250,7 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
 }
 .onboarding, .diagnostics { display: grid; gap: 8px; min-width: 0; }
 .onboarding { grid-column: 1 / -1; border: 1px solid var(--line); background: var(--panel); padding: 12px; }
-.onboarding, .diagnostic-row, .core-response { scroll-margin-block: 8px var(--dock); }
+.onboarding, .diagnostic-row, .core-response { scroll-margin-block: calc(var(--glance, 52px) + 8px) var(--dock); }
 .setup-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .setup-heading h2 { font-size: var(--md); }
 .setup-heading h3 { font-size: var(--sm); }
@@ -401,3 +401,63 @@ dialog h2 { font-size: var(--md); margin-bottom: 12px; overflow-wrap: anywhere; 
   .widget-dock { display: flex; flex-wrap: wrap; gap: 4px; }
   .widget-dock button { flex: 0 0 auto; min-width: 72px; padding-inline: 12px; }
 }
+
+/* ── v1.7 ───────────────────────────────────────────────────────────────── */
+/* Glance strip: three answers before the first scroll, sticky so a long widget
+   stack cannot hide "which class is now". */
+.glance {
+  position: sticky; top: 0; z-index: 3;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 1728px; margin-inline: auto; padding-inline: var(--rail);
+  background: var(--bg); border-bottom: 1px solid var(--hairline);
+}
+.glance-item {
+  display: grid; gap: 2px; align-content: center; min-width: 0; min-height: 52px;
+  padding: 6px 10px; border: 0; border-left: 1px solid var(--hairline); border-radius: 0;
+  background: transparent; text-align: start;
+}
+.glance-item:first-child { border-left: 0; padding-inline-start: 0; }
+.glance-item:hover, .glance-item:hover:first-child { background: var(--inset); border-color: var(--hairline); }
+.glance-label {
+  font: 10px/1.2 var(--technical); letter-spacing: .12em; color: var(--muted); text-transform: uppercase;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.glance-value {
+  font-size: var(--sm); font-weight: 600; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.glance-detail {
+  font: 10px/1.3 var(--technical); color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.glance-item[data-tone=live] .glance-value { color: var(--cyan); }
+.glance-item[data-tone=alert] .glance-detail { color: var(--amber); }
+/* A short landscape screen has no 60 px to spare: one line per answer. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .glance-item {
+    display: flex; align-items: baseline; gap: 8px;
+    min-height: 44px; padding-block: 4px;
+  }
+  .glance-label, .glance-value { flex: none; }
+  .glance-detail { flex: 1 1 auto; min-width: 0; }
+}
+
+/* Eco mode removes what only exists to look alive: the radar sweep, reveal
+   transitions, glow filters and progress easing. */
+[data-perf=eco] .radar { animation: none; }
+[data-perf=eco] .card-body:not([hidden]) { animation: none; }
+[data-perf=eco] .state-ring { transition: none; }
+[data-perf=eco] .core-stage:is([data-state=listening], [data-state=thinking], [data-state=speaking]) .state-ring { filter: none; }
+[data-perf=eco] .routine-meter span, [data-perf=eco] .gesture-meter span { transition: none; }
+
+/* Performance settings live in the settings card, under the connection rows. */
+.performance { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.performance .field { max-width: 320px; }
+.perf-detail, .perf-battery { font-size: var(--xs); }
+.perf-detail[data-tone=eco] { color: var(--amber); }
+
+/* Pinned commands: a saved chip carries a 2px cyan edge, the recent ones stay
+   dashed so the two kinds never read as the same thing. */
+.command-chip.pinned-chip { border-color: #466a74; box-shadow: inset 2px 0 0 var(--cyan); }
+.command-chip.add-chip { border-style: dashed; color: var(--muted); }
+.command-chip.add-chip:hover { color: var(--ink); }

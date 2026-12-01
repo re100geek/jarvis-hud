@@ -34,5 +34,13 @@ export function mountTelemetry(fps) {
   return {
     camera(text, warning = false) { camera.textContent = text; camera.classList.toggle('alert', warning); },
     provider(config) { provider.textContent = config ? { openai: 'OPENAI', openrouter: 'ROUTER', gemini: 'GEMINI' }[config.provider] : 'OFF'; },
+    power(mode, setting) {
+      const node = document.querySelector('#power-state');
+      if (!node) return;
+      node.textContent = mode === 'eco' ? 'ECO' : 'MAX';
+      node.classList.toggle('alert', mode === 'eco');
+      node.parentElement.title = (setting === 'auto' ? '자동 · ' : '') +
+        (mode === 'eco' ? '절전 · 30fps 상한' : '최대 · 60fps');
+    },
   };
 }

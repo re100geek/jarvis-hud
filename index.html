@@ -23,9 +23,10 @@
   <div class="telemetry" aria-label="시스템 상태">
     <span>LOCAL <time id="clock">--:--:--</time></span>
     <span>NET <b id="network">—</b></span><span>CAM <b id="camera-state">OFF</b></span>
-    <span>AI <b id="provider-state">—</b></span><span>FPS <b id="fps">—</b></span>
+    <span>AI <b id="provider-state">—</b></span><span id="power-row">PWR <b id="power-state">—</b></span><span>FPS <b id="fps">—</b></span>
     <span id="battery-row" hidden>BAT <b id="battery">—</b></span>
   </div>
+  <section id="glance" class="glance" aria-label="지금 요약"></section>
   <main id="hud" class="hud" aria-label="HUD 위젯">
     <div id="left" class="column left" aria-label="환경 및 일정"></div>
     <div id="center" class="column center" aria-label="AI 코어"></div>
